@@ -17,6 +17,9 @@ import net.minecraftforge.registries.ForgeRegistries;
  *       timebombed, then deletes {@code datapacks/<path>}. This is the Reset Charge.</li>
  *   <li>{@code InfinityMethods.isTimebombed(ServerLevel)}, public static.</li>
  *   <li>{@code InfinityPortalBlockEntity.getDimension()}, public, returns the target id.</li>
+ *   <li>{@code Timebombable.infinity$getTimebombProgress()}, mixed into ServerLevel: ticks since the
+ *       erase. Players take {@code infinity:world_ceased} damage every 4 ticks once it passes 200,
+ *       1 point up to 400 and 2 points after.</li>
  * </ul>
  * If any of these is missing, the collapse falls back to deleting the datapack folder itself.
  */
@@ -32,6 +35,7 @@ public final class InfinityCompat {
     private static Method isTimebombed;
     private static Method getPortalDimension;
     private static Class<?> portalClass;
+    private static Method getTimebombProgress;
 
     private InfinityCompat() {}
 
@@ -68,6 +72,25 @@ public final class InfinityCompat {
             MatrioshkaTweaks.LOGGER.error("Can't find InfinityPortalBlockEntity.getDimension; anchors can't bind", e);
             portalClass = null;
             getPortalDimension = null;
+        }
+        try {
+            getTimebombProgress = Class.forName(PKG + "access.Timebombable").getMethod("infinity$getTimebombProgress");
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            MatrioshkaTweaks.LOGGER.error("Can't find Timebombable.infinity$getTimebombProgress; the collapse damage won't ramp", e);
+            getTimebombProgress = null;
+        }
+    }
+
+    /** Ticks since this level was erased, or -1 if that can't be read. */
+    public static int timebombProgress(ServerLevel level) {
+        init();
+        if (getTimebombProgress == null || !getTimebombProgress.getDeclaringClass().isInstance(level)) {
+            return -1;
+        }
+        try {
+            return (Integer) getTimebombProgress.invoke(level);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return -1;
         }
     }
 

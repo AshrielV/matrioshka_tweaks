@@ -1,6 +1,7 @@
 package matrioshka.tweaks;
 
 import com.mojang.logging.LogUtils;
+import matrioshka.tweaks.collapse.CollapseDamage;
 import matrioshka.tweaks.collapse.CollapseEvents;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraftforge.common.MinecraftForge;
@@ -23,6 +24,7 @@ public class MatrioshkaTweaks {
         modBus.addListener(MatrioshkaTweaks::addToCreativeTab);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, TweaksConfig.SPEC);
         MinecraftForge.EVENT_BUS.register(CollapseEvents.class);
+        MinecraftForge.EVENT_BUS.register(CollapseDamage.class);
     }
 
     private static void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {

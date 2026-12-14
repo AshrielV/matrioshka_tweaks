@@ -15,6 +15,7 @@ public final class TweaksConfig {
     public static final ForgeConfigSpec.IntValue CRUMBLE_WARNING_SECONDS;
     public static final ForgeConfigSpec.ConfigValue<String> DIMENSION_PATTERN;
     public static final ForgeConfigSpec.BooleanValue DELETE_REGION_FILES;
+    public static final ForgeConfigSpec.BooleanValue RAMP_DAMAGE;
 
     public static final ForgeConfigSpec.IntValue ANCHOR_COST_PER_TICK;
     public static final ForgeConfigSpec.IntValue ANCHOR_BUFFER;
@@ -37,6 +38,8 @@ public final class TweaksConfig {
             .define("dimensionPattern", "infinity:generated_.*", o -> o instanceof String s && isValidRegex(s));
         DELETE_REGION_FILES = b.comment("Also delete a collapsed world's region folder on the next start, before worlds load. Off keeps the Reset Charge's behaviour: a portal to the same id brings the old chunks back.")
             .define("deleteRegionFiles", false);
+        RAMP_DAMAGE = b.comment("Make the Reset Charge's damage double with every hit that lands, from 10 seconds after it starts (20 seconds after the erase), so armor can't outlast it. Applies to every Reset Charge, not only timed collapses.")
+            .define("rampDamage", true);
         b.pop();
 
         b.push("anchor");
