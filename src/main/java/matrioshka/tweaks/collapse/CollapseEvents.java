@@ -118,6 +118,7 @@ public final class CollapseEvents {
         }
         if (!anchored(record, now)) {
             long left = deadline(record) - now;
+            MatrioshkaTweaks.LOGGER.debug("{} entered {}: {} ticks until collapse", player.getGameProfile().getName(), id, left);
             player.displayClientMessage(unstable(left), false);
             if (left <= TweaksConfig.CRUMBLE_WARNING_SECONDS.get() * 20L) {
                 player.displayClientMessage(crumbling(), false);
@@ -221,14 +222,20 @@ public final class CollapseEvents {
         }
     }
 
-    /** "5 minutes", "1 minute" or "40 seconds": minutes rounded once a minute or more is left. */
+    /**
+     * The exact time left, in whole seconds: "5 minutes", "4 minutes 12 seconds", "1 minute 1 second"
+     * or "40 seconds". A first entry is exactly the delay, so it reads "5 minutes" by default.
+     */
     public static String formatDuration(long ticks) {
-        long seconds = Math.max(0, (ticks + 19) / 20);
-        if (seconds >= 60) {
-            long minutes = Math.round(seconds / 60.0);
-            return minutes + (minutes == 1 ? " minute" : " minutes");
+        long total = Math.max(0, (ticks + 19) / 20);
+        long minutes = total / 60;
+        long seconds = total % 60;
+        String m = minutes + (minutes == 1 ? " minute" : " minutes");
+        String sec = seconds + (seconds == 1 ? " second" : " seconds");
+        if (minutes == 0) {
+            return sec;
         }
-        return seconds + (seconds == 1 ? " second" : " seconds");
+        return seconds == 0 ? m : m + " " + sec;
     }
 
     /** m:ss for a tick count. */
