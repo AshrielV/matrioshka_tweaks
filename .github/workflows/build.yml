@@ -38,6 +38,7 @@ jobs:
           size=$(stat -c %s "$jar")
           sha=$(sha256sum "$jar" | cut -d' ' -f1)
           echo "path=$jar" >> "$GITHUB_OUTPUT"
+          echo "$(basename "$jar"): $size bytes, SHA-256 $sha"
           {
             echo "### $(basename "$jar")"
             echo ""
