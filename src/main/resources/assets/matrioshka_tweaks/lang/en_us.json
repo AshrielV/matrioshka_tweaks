@@ -11,5 +11,6 @@
   "message.matrioshka_tweaks.status": "%s: %s / %s FE, %s",
   "message.matrioshka_tweaks.status.paid": "holding the world",
   "message.matrioshka_tweaks.status.unpaid": "not powered (needs %s FE per tick)",
-  "message.matrioshka_tweaks.status.not_entered": "timer not started yet"
+  "message.matrioshka_tweaks.status.not_entered": "timer not started yet",
+  "subtitles.matrioshka_tweaks.collapse": "Reality crumbles"
 }

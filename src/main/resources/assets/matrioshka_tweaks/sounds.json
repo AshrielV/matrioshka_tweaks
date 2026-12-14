@@ -1,0 +1,11 @@
+{
+  "collapse": {
+    "subtitle": "subtitles.matrioshka_tweaks.collapse",
+    "sounds": [
+      {
+        "name": "matrioshka_tweaks:collapse",
+        "stream": true
+      }
+    ]
+  }
+}

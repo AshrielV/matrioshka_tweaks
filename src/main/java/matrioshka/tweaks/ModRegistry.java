@@ -2,6 +2,8 @@ package matrioshka.tweaks;
 
 import matrioshka.tweaks.anchor.AnchorCoreBlock;
 import matrioshka.tweaks.anchor.AnchorCoreBlockEntity;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -21,6 +23,14 @@ public final class ModRegistry {
         DeferredRegister.create(ForgeRegistries.ITEMS, MatrioshkaTweaks.MODID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
         DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, MatrioshkaTweaks.MODID);
+
+    private static final DeferredRegister<SoundEvent> SOUNDS =
+        DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, MatrioshkaTweaks.MODID);
+
+    /** Played to everyone in a world from 30 seconds before it collapses. */
+    public static final ResourceLocation COLLAPSE_SOUND_ID = new ResourceLocation(MatrioshkaTweaks.MODID, "collapse");
+    public static final RegistryObject<SoundEvent> COLLAPSE_SOUND =
+        SOUNDS.register("collapse", () -> SoundEvent.createVariableRangeEvent(COLLAPSE_SOUND_ID));
 
     public static final RegistryObject<Block> ANCHOR_CORE = BLOCKS.register("anchor_core",
         () -> new AnchorCoreBlock(BlockBehaviour.Properties.of()
@@ -43,5 +53,6 @@ public final class ModRegistry {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
+        SOUNDS.register(modBus);
     }
 }

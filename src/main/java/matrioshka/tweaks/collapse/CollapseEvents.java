@@ -59,8 +59,21 @@ public final class CollapseEvents {
     @SubscribeEvent
     public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            CollapseSound.stopUnlessIn(player, event.getTo().location());
             onEnter(player, event.getTo());
         }
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            CollapseSound.stop(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        CollapseSound.forget(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
@@ -108,6 +121,7 @@ public final class CollapseEvents {
             player.displayClientMessage(unstable(left), false);
             if (left <= TweaksConfig.CRUMBLE_WARNING_SECONDS.get() * 20L) {
                 player.displayClientMessage(crumbling(), false);
+                CollapseSound.start(player, id);
             }
         }
     }
@@ -137,7 +151,10 @@ public final class CollapseEvents {
             }
             if (anchored(r, now)) {
                 r.wasAnchored = true;
-                r.crumbleSent = false;
+                if (r.crumbleSent) {
+                    r.crumbleSent = false;
+                    CollapseSound.stopAll(server, r.dimension);
+                }
                 continue;
             }
             long deadline = deadline(r);
@@ -154,6 +171,12 @@ public final class CollapseEvents {
             if (!r.crumbleSent && deadline - now <= crumbleTicks) {
                 r.crumbleSent = true;
                 tellPlayersIn(server, r.dimension, crumbling());
+                ServerLevel crumblingLevel = level(server, r.dimension);
+                if (crumblingLevel != null) {
+                    for (ServerPlayer p : crumblingLevel.players()) {
+                        CollapseSound.start(p, r.dimension);
+                    }
+                }
             }
         }
         for (CollapseData.Record r : due) {
@@ -225,6 +248,7 @@ public final class CollapseEvents {
 
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
+        CollapseSound.clear();
         MinecraftServer server = event.getServer();
         CollapseData data = CollapseData.get(server);
         Iterator<CollapseData.Record> it = data.all().iterator();
