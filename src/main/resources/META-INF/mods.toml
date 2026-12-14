@@ -39,3 +39,11 @@ mandatory=false
 versionRange="*"
 ordering="AFTER"
 side="BOTH"
+
+# Optional: adds a Jade bar for the anchor's FE input.
+[[dependencies.matrioshka_tweaks]]
+modId="jade"
+mandatory=false
+versionRange="*"
+ordering="NONE"
+side="BOTH"

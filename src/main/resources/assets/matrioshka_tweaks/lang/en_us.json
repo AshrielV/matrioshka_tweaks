@@ -12,5 +12,7 @@
   "message.matrioshka_tweaks.status.paid": "holding the world",
   "message.matrioshka_tweaks.status.unpaid": "not powered (needs %s FE per tick)",
   "message.matrioshka_tweaks.status.not_entered": "timer not started yet",
-  "subtitles.matrioshka_tweaks.collapse": "Reality crumbles"
+  "subtitles.matrioshka_tweaks.collapse": "Reality crumbles",
+  "jade.matrioshka_tweaks.anchor_input": "Input %s / %s FE/t",
+  "config.jade.plugin_matrioshka_tweaks.anchor_input": "Dimensional Anchor input"
 }

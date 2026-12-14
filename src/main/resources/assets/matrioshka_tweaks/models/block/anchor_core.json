@@ -1,6 +1,8 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/orientable",
   "textures": {
-    "all": "matrioshka_tweaks:block/anchor_core"
+    "top": "matrioshka_tweaks:block/anchor_core_top",
+    "front": "matrioshka_tweaks:block/anchor_core_front",
+    "side": "matrioshka_tweaks:block/anchor_core_side"
   }
 }

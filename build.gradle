@@ -18,8 +18,18 @@ minecraft {
     mappings channel: 'official', version: '1.20.1'
 }
 
+repositories {
+    // Jade 11.13.2+forge, Modrinth version LecuGude: the same file the pack runs
+    // (SHA-256 31949971...). Compile-only; the jar works without Jade.
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
+    compileOnly fg.deobf('maven.modrinth:jade:LecuGude')
 }
 
 tasks.withType(JavaCompile).configureEach {

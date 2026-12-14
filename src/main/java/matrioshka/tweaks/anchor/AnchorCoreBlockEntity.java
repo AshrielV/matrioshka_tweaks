@@ -38,6 +38,11 @@ public class AnchorCoreBlockEntity extends BlockEntity {
     private boolean ticketsHeld;
     private int ticketRadius;
     private boolean claimed;
+    /** FE taken in since the last averaging window closed. */
+    private long receivedInWindow;
+    private int windowTicks;
+    /** Average FE/t taken in over the last full second; shown by Jade. */
+    private int inputPerTick;
 
     private final IEnergyStorage storage = new IEnergyStorage() {
         @Override
@@ -48,6 +53,7 @@ public class AnchorCoreBlockEntity extends BlockEntity {
             int accepted = Math.min(maxReceive, Math.max(0, capacity() - energy));
             if (!simulate && accepted > 0) {
                 energy += accepted;
+                receivedInWindow += accepted;
                 setChanged();
             }
             return accepted;
@@ -92,6 +98,15 @@ public class AnchorCoreBlockEntity extends BlockEntity {
         return boundDimension;
     }
 
+    /** Average FE per tick fed in over the last second. */
+    public int inputPerTick() {
+        return inputPerTick;
+    }
+
+    public int storedEnergy() {
+        return energy;
+    }
+
     // ---- ticking ----
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, AnchorCoreBlockEntity be) {
@@ -101,6 +116,11 @@ public class AnchorCoreBlockEntity extends BlockEntity {
     }
 
     private void tickServer(ServerLevel level, BlockState state) {
+        if (++windowTicks >= 20) {
+            inputPerTick = (int) Math.min(Integer.MAX_VALUE, receivedInWindow / windowTicks);
+            receivedInWindow = 0;
+            windowTicks = 0;
+        }
         boolean paid = false;
         if (boundDimension != null && InfinityCompat.isLoaded()) {
             MinecraftServer server = level.getServer();
