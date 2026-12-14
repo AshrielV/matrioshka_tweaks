@@ -39,6 +39,6 @@ The anchor faces the player who places it and has a `powered` blockstate (true w
 
 ## Building
 
-`./gradlew build`, with JDK 17. The jar is `build/libs/matrioshka_tweaks-<version>.jar`. The build needs no third-party mod jars: Infinite Dimensions is called by reflection (checked against the live 2.7.3+1.20.1 jar), and `src/stubs/java` holds compile-only stand-ins for the Sculk Horde types the mixins name, left out of the jar.
+`./gradlew build`, with JDK 17. The jar is `build/libs/matrioshka_tweaks-<version>.jar`. The only third-party mod jar the build uses is Jade 11.13.2+forge, compile-only from Modrinth's maven (version `LecuGude`, the same file the pack runs) for the anchor's Jade bar; the jar runs without Jade. Infinite Dimensions is called by reflection (checked against the live 2.7.3+1.20.1 jar), and `src/stubs/java` holds compile-only stand-ins for the Sculk Horde types the mixins name, left out of the jar.
 
 GitHub Actions builds every push and keeps the jar as an artifact, with its size and SHA-256 in the run summary. Pushing a tag `v<mod_version>` also publishes a release with the jar.
