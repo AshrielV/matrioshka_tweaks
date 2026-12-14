@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "matrioshka.tweaks.compat.sculkhorde",
+  "plugin": "matrioshka.tweaks.mixin.SculkHordeMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "server": [
+    "BeeNestActivitySystemMixin",
+    "BeeNestEntryMixin",
+    "NodeEntryMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

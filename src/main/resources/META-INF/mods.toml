@@ -1,0 +1,41 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="matrioshka_tweaks"
+version="${version}"
+displayName="MATRIOSHKA Tweaks"
+description='''
+MATRIOSHKA's own tweaks in one jar: Infinite Dimensions worlds collapse 5 minutes after their first entry unless a powered Dimensional Anchor keeps them, and Sculk Horde's saved-data checks skip unloaded chunks instead of loading them.
+'''
+
+[[dependencies.matrioshka_tweaks]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.matrioshka_tweaks]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"
+
+# Optional: the collapse timer and the anchor need it, and switch off without it.
+[[dependencies.matrioshka_tweaks]]
+modId="infinity"
+mandatory=false
+versionRange="*"
+ordering="AFTER"
+side="BOTH"
+
+# Optional: the lag-fix mixins apply only to 1.20.1-0.12.7 (see SculkHordeMixinPlugin).
+[[dependencies.matrioshka_tweaks]]
+modId="sculkhorde"
+mandatory=false
+versionRange="*"
+ordering="AFTER"
+side="BOTH"

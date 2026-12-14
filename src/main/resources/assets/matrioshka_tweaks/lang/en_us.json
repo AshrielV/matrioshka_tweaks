@@ -1,0 +1,17 @@
+{
+  "block.matrioshka_tweaks.anchor_core": "Dimensional Anchor",
+  "message.matrioshka_tweaks.first_entry": "This world collapses in %s unless a powered Dimensional Anchor holds it.",
+  "message.matrioshka_tweaks.warn": "This world collapses in %s seconds.",
+  "message.matrioshka_tweaks.warn_anchor": "The Dimensional Anchor lost power. This world collapses in %s seconds.",
+  "message.matrioshka_tweaks.collapsing": "This world is collapsing.",
+  "message.matrioshka_tweaks.no_portal": "No Infinite Dimensions portal within %s blocks. Place the anchor next to the portal.",
+  "message.matrioshka_tweaks.bound": "Anchor bound to %s.",
+  "message.matrioshka_tweaks.not_collapsible": "That portal leads to %s, which doesn't collapse.",
+  "message.matrioshka_tweaks.already_collapsed": "%s has already collapsed. This anchor stays idle.",
+  "message.matrioshka_tweaks.other_anchor": "Another anchor at %s already holds %s. This one stays idle.",
+  "message.matrioshka_tweaks.unbound": "This anchor isn't bound. Place it within %s blocks of an Infinite Dimensions portal, then use it.",
+  "message.matrioshka_tweaks.status": "%s: %s / %s FE, %s",
+  "message.matrioshka_tweaks.status.paid": "holding the world",
+  "message.matrioshka_tweaks.status.unpaid": "not powered (needs %s FE per tick)",
+  "message.matrioshka_tweaks.status.not_entered": "timer not started yet"
+}

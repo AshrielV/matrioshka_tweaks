@@ -1,0 +1,53 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+version = mod_version
+group = 'matrioshka'
+base {
+    archivesName = 'matrioshka_tweaks'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// Compile-only stand-ins for the few Sculk Horde types the mixins name.
+// They are left out of the jar, so the public repo never holds a third-party jar.
+sourceSets.main.java.srcDir 'src/stubs/java'
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.10'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') {
+        expand version: project.version
+    }
+}
+
+jar {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+    exclude 'com/github/sculkhorde/**'
+    // Ship the source inside the jar, as sculkhordeunloadedfix did.
+    from('src/main/java') { into 'META-INF/sources/src/main/java' }
+    from('build.gradle') { into 'META-INF/sources' }
+    manifest {
+        attributes(
+            'Specification-Title': 'matrioshka_tweaks',
+            'Implementation-Title': 'matrioshka_tweaks',
+            'Implementation-Version': project.version,
+            'MixinConfigs': 'matrioshka_tweaks.sculkhorde.mixins.json'
+        )
+    }
+    finalizedBy 'reobfJar'
+}
