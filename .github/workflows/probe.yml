@@ -1,0 +1,26 @@
+name: Probe Jade API
+on:
+  push:
+    branches: [probe/jade]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - run: |
+          set -euo pipefail
+          curl -sf 'https://api.modrinth.com/v2/project/jade/version?loaders=%5B%22forge%22%5D&game_versions=%5B%221.20.1%22%5D' > v.json
+          jq -r '.[] | [.id, .version_number, .files[0].filename, .files[0].hashes.sha512] | @tsv' v.json | head -40
+          url=$(jq -r '.[] | .files[] | select(.filename=="Jade-1.20.1-Forge-11.13.2.jar") | .url' v.json | head -1)
+          echo "url=$url"
+          jq -r '.[] | select(.files[].filename=="Jade-1.20.1-Forge-11.13.2.jar") | "VERSION_ID=\(.id) NUMBER=\(.version_number)"' v.json
+          curl -sfL "$url" -o jade.jar
+          echo "size $(stat -c %s jade.jar) sha256 $(sha256sum jade.jar | cut -d' ' -f1)"
+          mkdir x && cd x && unzip -q ../jade.jar
+          for c in snownee/jade/api/IWailaPlugin snownee/jade/api/WailaPlugin snownee/jade/api/IWailaCommonRegistration snownee/jade/api/IWailaClientRegistration snownee/jade/api/IBlockComponentProvider snownee/jade/api/IServerDataProvider snownee/jade/api/IComponentProvider snownee/jade/api/IJadeProvider snownee/jade/api/ITooltip snownee/jade/api/BlockAccessor snownee/jade/api/Accessor snownee/jade/api/ui/IElementHelper snownee/jade/api/ui/BoxStyle snownee/jade/api/ui/IProgressStyle snownee/jade/api/view/EnergyView snownee/jade/api/view/IServerExtensionProvider snownee/jade/api/view/IClientExtensionProvider snownee/jade/api/view/ViewGroup snownee/jade/api/config/IPluginConfig; do
+            echo "=== $c"; javap -cp . "${c//\//.}" || echo MISSING
+          done
+          echo "=== energy provider refs"; ls snownee/jade/addon/universal/ | head -50
+          javap -c -p -cp . snownee.jade.addon.universal.EnergyStorageProvider | grep -n 'invoke\|ldc' | head -60 || true
+          grep -rl 'BoxStyle' --include=*.class snownee | head
