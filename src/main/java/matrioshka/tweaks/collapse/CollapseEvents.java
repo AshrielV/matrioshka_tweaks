@@ -4,9 +4,12 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import matrioshka.tweaks.MatrioshkaTweaks;
+import matrioshka.tweaks.ModRegistry;
 import matrioshka.tweaks.TweaksConfig;
+import matrioshka.tweaks.anchor.AnchorChunks;
 import matrioshka.tweaks.compat.infinity.InfinityCompat;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -23,12 +26,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.server.ServerLifecycleHooks;
 
 /**
- * The 5-minute collapse. Each matching world collapses a set time after its first entry,
- * through the Reset Charge's own erase, unless an anchor has paid for it recently.
+ * The collapse. Each matching world collapses a set time after its first entry, through the
+ * Reset Charge's own erase, unless an anchor is paying for it. A world with no paying anchor is
+ * "unstable": players are told when they enter it or when its anchor stops, and again 30
+ * seconds before it collapses.
  */
 public final class CollapseEvents {
     private static final int CHECK_INTERVAL = 20;
-    /** A payment this recent counts as "anchored right now", so no warnings are sent. */
+    /** A payment this recent counts as "anchored right now". */
     private static final long ANCHORED_WINDOW = 40;
 
     private CollapseEvents() {}
@@ -40,6 +45,16 @@ public final class CollapseEvents {
     public static ServerLevel level(MinecraftServer server, ResourceLocation id) {
         return server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
     }
+
+    private static boolean anchored(CollapseData.Record r, long now) {
+        return r.lastPaid != CollapseData.NEVER && now - r.lastPaid <= ANCHORED_WINDOW;
+    }
+
+    private static long deadline(CollapseData.Record r) {
+        return r.deadline(TweaksConfig.COLLAPSE_DELAY_TICKS.get(), TweaksConfig.ANCHOR_GRACE_TICKS.get());
+    }
+
+    // ---- entering ----
 
     @SubscribeEvent
     public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
@@ -87,10 +102,17 @@ public final class CollapseEvents {
             data.setDirty();
             MatrioshkaTweaks.LOGGER.info("{} entered {} for the first time; it collapses in {} ticks unless anchored",
                 player.getGameProfile().getName(), id, TweaksConfig.COLLAPSE_DELAY_TICKS.get());
-            player.displayClientMessage(Component.translatable("message.matrioshka_tweaks.first_entry",
-                formatTicks(TweaksConfig.COLLAPSE_DELAY_TICKS.get())).withStyle(ChatFormatting.LIGHT_PURPLE), false);
+        }
+        if (!anchored(record, now)) {
+            long left = deadline(record) - now;
+            player.displayClientMessage(unstable(left), false);
+            if (left <= TweaksConfig.CRUMBLE_WARNING_SECONDS.get() * 20L) {
+                player.displayClientMessage(crumbling(), false);
+            }
         }
     }
+
+    // ---- the timer ----
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
@@ -105,20 +127,33 @@ public final class CollapseEvents {
         if (now % CHECK_INTERVAL != 0) {
             return;
         }
-        long delay = TweaksConfig.COLLAPSE_DELAY_TICKS.get();
-        long grace = TweaksConfig.ANCHOR_GRACE_TICKS.get();
         CollapseData data = CollapseData.get(server);
+        long crumbleTicks = TweaksConfig.CRUMBLE_WARNING_SECONDS.get() * 20L;
 
         List<CollapseData.Record> due = new ArrayList<>();
         for (CollapseData.Record r : data.all()) {
             if (r.collapsed || !r.started()) {
                 continue;
             }
-            long deadline = r.deadline(delay, grace);
+            if (anchored(r, now)) {
+                r.wasAnchored = true;
+                r.crumbleSent = false;
+                continue;
+            }
+            long deadline = deadline(r);
             if (now >= deadline) {
                 due.add(r);
-            } else {
-                warn(server, r, now, deadline);
+                continue;
+            }
+            if (r.wasAnchored) {
+                // The anchor just stopped paying.
+                r.wasAnchored = false;
+                r.crumbleSent = false;
+                tellPlayersIn(server, r.dimension, unstable(deadline - now));
+            }
+            if (!r.crumbleSent && deadline - now <= crumbleTicks) {
+                r.crumbleSent = true;
+                tellPlayersIn(server, r.dimension, crumbling());
             }
         }
         for (CollapseData.Record r : due) {
@@ -126,44 +161,11 @@ public final class CollapseEvents {
         }
     }
 
-    private static void warn(MinecraftServer server, CollapseData.Record r, long now, long deadline) {
-        boolean anchored = r.lastPaid != CollapseData.NEVER && now - r.lastPaid <= ANCHORED_WINDOW;
-        long remainingSeconds = (deadline - now + 19) / 20;
-        int threshold = Integer.MAX_VALUE;
-        for (Integer t : TweaksConfig.WARN_AT_SECONDS.get()) {
-            if (remainingSeconds <= t && t < threshold) {
-                threshold = t;
-            }
-        }
-        if (anchored || threshold == Integer.MAX_VALUE) {
-            r.lastWarn = Integer.MAX_VALUE;
-            return;
-        }
-        if (threshold >= r.lastWarn) {
-            return;
-        }
-        r.lastWarn = threshold;
-        ServerLevel level = level(server, r.dimension);
-        if (level == null) {
-            return;
-        }
-        boolean lostAnchor = r.lastPaid != CollapseData.NEVER && r.lastPaid + TweaksConfig.ANCHOR_GRACE_TICKS.get() >= deadline;
-        Component msg = Component.translatable(lostAnchor ? "message.matrioshka_tweaks.warn_anchor" : "message.matrioshka_tweaks.warn",
-            remainingSeconds).withStyle(ChatFormatting.RED);
-        for (ServerPlayer p : level.players()) {
-            p.displayClientMessage(msg, false);
-        }
-    }
-
     private static void collapse(MinecraftServer server, CollapseData data, CollapseData.Record r) {
         ServerLevel level = level(server, r.dimension);
         boolean erased = false;
         if (level != null) {
-            if (InfinityCompat.isTimebombed(level)) {
-                erased = true;
-            } else {
-                erased = InfinityCompat.eraseWorld(level);
-            }
+            erased = InfinityCompat.isTimebombed(level) || InfinityCompat.eraseWorld(level);
         }
         if (!erased) {
             CollapseFiles.deleteDatapack(server, r.dimension);
@@ -172,13 +174,47 @@ public final class CollapseEvents {
         r.anchor = null;
         data.setDirty();
         MatrioshkaTweaks.LOGGER.info("{} collapsed ({})", r.dimension, erased ? "Reset Charge" : "datapack deleted directly");
+    }
+
+    // ---- messages ----
+
+    /** "This world is unstable. Collapse in 5 minutes." */
+    private static Component unstable(long ticksLeft) {
+        return Component.translatable("message.matrioshka_tweaks.unstable", formatDuration(ticksLeft))
+            .withStyle(ChatFormatting.LIGHT_PURPLE);
+    }
+
+    /** "The air shakes as the void approaches. This reality is crumbling." */
+    private static Component crumbling() {
+        return Component.translatable("message.matrioshka_tweaks.crumbling").withStyle(ChatFormatting.DARK_RED);
+    }
+
+    private static void tellPlayersIn(MinecraftServer server, ResourceLocation id, Component msg) {
+        ServerLevel level = level(server, id);
         if (level != null) {
-            Component msg = Component.translatable("message.matrioshka_tweaks.collapsing").withStyle(ChatFormatting.DARK_RED);
             for (ServerPlayer p : level.players()) {
                 p.displayClientMessage(msg, false);
             }
         }
     }
+
+    /** "5 minutes", "1 minute" or "40 seconds": minutes rounded once a minute or more is left. */
+    public static String formatDuration(long ticks) {
+        long seconds = Math.max(0, (ticks + 19) / 20);
+        if (seconds >= 60) {
+            long minutes = Math.round(seconds / 60.0);
+            return minutes + (minutes == 1 ? " minute" : " minutes");
+        }
+        return seconds + (seconds == 1 ? " second" : " seconds");
+    }
+
+    /** m:ss for a tick count. */
+    public static String formatTicks(long ticks) {
+        long seconds = Math.max(0, ticks) / 20;
+        return String.format("%d:%02d", seconds / 60, seconds % 60);
+    }
+
+    // ---- server start ----
 
     @SubscribeEvent
     public static void onServerAboutToStart(ServerAboutToStartEvent event) {
@@ -197,13 +233,28 @@ public final class CollapseEvents {
             if (r.collapsed && level(server, r.dimension) == null) {
                 it.remove();
                 data.setDirty();
+                continue;
+            }
+            if (!r.collapsed && r.anchor != null) {
+                reloadAnchor(server, data, r);
             }
         }
     }
 
-    /** m:ss for a tick count. */
-    public static String formatTicks(long ticks) {
-        long seconds = Math.max(0, ticks) / 20;
-        return String.format("%d:%02d", seconds / 60, seconds % 60);
+    /** Puts an anchor's chunk tickets back after a restart, or drops the claim if its core is gone. */
+    private static void reloadAnchor(MinecraftServer server, CollapseData data, CollapseData.Record r) {
+        GlobalPos anchor = r.anchor;
+        ServerLevel level = server.getLevel(anchor.dimension());
+        if (level == null) {
+            data.setAnchor(r, null);
+            return;
+        }
+        int radius = TweaksConfig.CHUNK_RADIUS.get();
+        AnchorChunks.set(level, anchor.pos(), radius, true);
+        if (!level.getBlockState(anchor.pos()).is(ModRegistry.ANCHOR_CORE.get())) {
+            AnchorChunks.set(level, anchor.pos(), radius, false);
+            data.setAnchor(r, null);
+            MatrioshkaTweaks.LOGGER.warn("Anchor for {} at {} is gone; released its chunks", r.dimension, anchor);
+        }
     }
 }

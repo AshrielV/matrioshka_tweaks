@@ -1,11 +1,9 @@
 package matrioshka.tweaks;
 
 import com.mojang.logging.LogUtils;
-import matrioshka.tweaks.anchor.AnchorChunks;
 import matrioshka.tweaks.collapse.CollapseEvents;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.world.ForgeChunkManager;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
@@ -25,7 +23,6 @@ public class MatrioshkaTweaks {
         modBus.addListener(MatrioshkaTweaks::addToCreativeTab);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, TweaksConfig.SPEC);
         MinecraftForge.EVENT_BUS.register(CollapseEvents.class);
-        ForgeChunkManager.setForcedChunkLoadingValidationCallback(MODID, AnchorChunks::validate);
     }
 
     private static void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {

@@ -5,7 +5,8 @@ MATRIOSHKA's own Forge mod (Minecraft 1.20.1, Forge 47.4.10). One jar, on the se
 ## What it does
 
 - **Collapse timer.** An Infinite Dimensions world (`infinity:generated_*`) collapses a set time after a player first enters it (5 minutes by default), whether or not anyone stays. The collapse is Infinite Dimensions' own Reset Charge erase, so the damage, the respawn kick and the datapack deletion are the mod's, not new code. The timer is kept in overworld saved data and counts overworld game ticks, so it pauses while the server is off.
-- **Dimensional Anchor.** Placed within 5 blocks of an Infinite Dimensions portal, it binds to the world that portal leads to. While it pays 1,000,000 FE every tick, that world doesn't collapse. It takes FE from any face, stores 2,000,000 FE, force-loads the 3x3 chunks around itself and keeps them across restarts, and allows one active anchor per world. Use it to see its world, stored FE and status.
+- **Dimensional Anchor.** Placed within 5 blocks of an Infinite Dimensions portal, it binds to the world that portal leads to. While it pays 1,000,000 FE every tick, that world doesn't collapse. It takes FE from any face (no ports: power it directly, for example with Create: Overdrive Rotator Inputs on its faces), stores 2,000,000 FE, force-loads the 3x3 chunks around itself and puts those tickets back on every server start, and allows one active anchor per world. Use it to see its world, stored FE, status and time left. When an anchor stops paying, the world gets the same 5 minutes again before it collapses.
+- **Chat warnings.** A player entering a world with no paying anchor, and everyone inside a world when its anchor stops paying, gets "This world is unstable. Collapse in 5 minutes." (the actual time left). At 30 seconds left, everyone inside gets "The air shakes as the void approaches. This reality is crumbling." The texts are in `lang/en_us.json`.
 - **Sculk Horde lag fix.** The three mixins from `sculkhordeunloadedfix` 1.0.0, unchanged: saved bee nest and node checks skip unloaded chunks instead of loading them. They apply only to Sculk Horde 1.20.1-0.12.7. Another version turns them off with a warning in the log, instead of stopping the server.
 
 There are no recipes here; MATRIOSHKA's KubeJS scripts gate the anchor.
@@ -18,14 +19,16 @@ There are no recipes here; MATRIOSHKA's KubeJS scripts gate the anchor.
 |---|---|
 | `collapse.enabled` | `true` |
 | `collapse.collapseDelayTicks` | `6000` |
-| `collapse.anchorGraceTicks` | `200` |
-| `collapse.warnAtSeconds` | `[60, 10]` |
+| `collapse.anchorGraceTicks` | `6000` |
+| `collapse.crumbleWarningSeconds` | `30` |
 | `collapse.dimensionPattern` | `infinity:generated_.*` |
 | `collapse.deleteRegionFiles` | `false` |
 | `anchor.costPerTick` | `1000000` |
 | `anchor.bufferFE` | `2000000` |
 | `anchor.bindRadius` | `5` |
 | `anchor.chunkRadius` | `1` |
+
+Worlds that already exist start their timer on their next entry after this mod is installed.
 
 ## Textures
 

@@ -1,6 +1,5 @@
 package matrioshka.tweaks;
 
-import java.util.List;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import net.minecraft.resources.ResourceLocation;
@@ -13,7 +12,7 @@ public final class TweaksConfig {
     public static final ForgeConfigSpec.BooleanValue COLLAPSE_ENABLED;
     public static final ForgeConfigSpec.IntValue COLLAPSE_DELAY_TICKS;
     public static final ForgeConfigSpec.IntValue ANCHOR_GRACE_TICKS;
-    public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> WARN_AT_SECONDS;
+    public static final ForgeConfigSpec.IntValue CRUMBLE_WARNING_SECONDS;
     public static final ForgeConfigSpec.ConfigValue<String> DIMENSION_PATTERN;
     public static final ForgeConfigSpec.BooleanValue DELETE_REGION_FILES;
 
@@ -30,10 +29,10 @@ public final class TweaksConfig {
             .define("enabled", true);
         COLLAPSE_DELAY_TICKS = b.comment("Server ticks after a world's first entry before it collapses (6000 = 5 minutes). The clock is the overworld's game time, so it pauses while the server is off.")
             .defineInRange("collapseDelayTicks", 6000, 20, Integer.MAX_VALUE);
-        ANCHOR_GRACE_TICKS = b.comment("Ticks a world survives after its anchor's last paid tick, once the delay has passed.")
-            .defineInRange("anchorGraceTicks", 200, 1, Integer.MAX_VALUE);
-        WARN_AT_SECONDS = b.comment("Seconds before collapse at which players inside are warned.")
-            .defineList("warnAtSeconds", List.of(60, 10), o -> o instanceof Integer i && i > 0);
+        ANCHOR_GRACE_TICKS = b.comment("Ticks a world survives after its anchor stops paying. The world becomes unstable then, and players inside are told when it collapses (6000 = 5 minutes).")
+            .defineInRange("anchorGraceTicks", 6000, 1, Integer.MAX_VALUE);
+        CRUMBLE_WARNING_SECONDS = b.comment("Seconds before collapse at which players inside get the second warning.")
+            .defineInRange("crumbleWarningSeconds", 30, 1, 3600);
         DIMENSION_PATTERN = b.comment("Regex over the full dimension id. Only matching worlds collapse.")
             .define("dimensionPattern", "infinity:generated_.*", o -> o instanceof String s && isValidRegex(s));
         DELETE_REGION_FILES = b.comment("Also delete a collapsed world's region folder on the next start, before worlds load. Off keeps the Reset Charge's behaviour: a portal to the same id brings the old chunks back.")

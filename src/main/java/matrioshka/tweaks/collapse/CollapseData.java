@@ -30,8 +30,10 @@ public final class CollapseData extends SavedData {
         public long lastPaid = NEVER;
         public boolean collapsed;
         public GlobalPos anchor;
-        /** Lowest warning threshold already sent; not saved. */
-        int lastWarn = Integer.MAX_VALUE;
+        /** Whether an anchor was paying at the last check; not saved. */
+        boolean wasAnchored;
+        /** Whether the 30-second warning went out for the current deadline; not saved. */
+        boolean crumbleSent;
 
         Record(ResourceLocation dimension) {
             this.dimension = dimension;
@@ -55,7 +57,8 @@ public final class CollapseData extends SavedData {
             lastPaid = NEVER;
             collapsed = false;
             anchor = null;
-            lastWarn = Integer.MAX_VALUE;
+            wasAnchored = false;
+            crumbleSent = false;
         }
     }
 
@@ -141,6 +144,8 @@ public final class CollapseData extends SavedData {
             r.firstEntry = e.getLong("first");
             r.lastPaid = e.contains("paid") ? e.getLong("paid") : NEVER;
             r.collapsed = e.getBoolean("collapsed");
+            // After a restart, an anchor that doesn't come back counts as lost, so players are told.
+            r.wasAnchored = r.lastPaid != NEVER;
             if (e.contains("anchorDim")) {
                 ResourceLocation anchorDim = ResourceLocation.tryParse(e.getString("anchorDim"));
                 if (anchorDim != null) {
