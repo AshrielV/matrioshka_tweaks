@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "matrioshka.tweaks.compat.scguns",
+  "plugin": "matrioshka.tweaks.mixin.ScorchedGunsMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "server": [
+    "RaidManagerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
