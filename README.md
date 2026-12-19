@@ -14,6 +14,8 @@ MATRIOSHKA's own Forge mod (Minecraft 1.20.1, Forge 47.4.10). One jar, on the se
 
 - **Create: Overdrive Fusion Reactor fuel.** A Fusion Reactor burns its burn rate (0 to 100) in mB of fuel every tick. A mixin scales that by `overdrive.fusionFuelMultiplier` (0.12 by default, so 12 mB a tick at burn rate 100 instead of 100); the power it makes doesn't change. Fluids drain in whole mB, so a fraction carries over to the next tick. The multiplier can change while the server runs. If an Overdrive update moves the fuel call, the log says so and reactors burn Overdrive's full rate. Checked against Create: Overdrive 3.0.3.
 
+- **Ultimate Stone spill.** Ultimate Stone (`matrioshka:ultimate_block`) stays unbreakable, but while a player mines it or a Create Mechanical Drill turns against it, random items are flung out of the face being mined. Randomium picks every item (its `Randomium.getRandomItem`, the same pool Randomium ore drops from), so its `randomium:blacklist` tag, whitelist mode, `mod_blacklist` and dev-item filter all apply. The rate is mining speed times `spill.itemsPerSecondPerSpeed` (0.5) items a second, capped at `spill.maxItemsPerSecond` (60) per miner: about 0.5 a second by hand, 4 with a diamond pickaxe, 17 with netherite and Efficiency V and 24 with Haste II on top. A player's mining speed is their dig speed against deepslate (`spill.speedReferenceBlock`), so tool tier, Efficiency, Haste, Mining Fatigue, water and being off the ground count. A player counts as mining while they hold attack on the block in survival or adventure (where they may break blocks), within reach and looking at it; items come out of the face they hit. A drill's speed is its RPM times `spill.drillSpeedPerRpm` (0.03, the rate at which it breaks ordinary blocks, so 256 RPM is about a diamond pickaxe); its items burst out sideways past the drill head into the open blocks beside the drill, or out of another open face of the stone if the drill is boxed in. Drills on moving contraptions don't count (Create never aims them at unbreakable blocks). Spilled items despawn after 60 seconds (`spill.itemLifespanSeconds`, 0 for vanilla's 5 minutes) to keep item entities down. Without Randomium nothing spills; without Create only players spill. Checked against Randomium 1.20-1.32 and Create 6.0.8.
+
 There are no recipes here; MATRIOSHKA's KubeJS scripts gate the anchor.
 
 ## Config
@@ -32,6 +34,14 @@ There are no recipes here; MATRIOSHKA's KubeJS scripts gate the anchor.
 | `anchor.bindRadius` | `5` |
 | `anchor.chunkRadius` | `1` |
 | `overdrive.fusionFuelMultiplier` | `0.12` |
+| `spill.enabled` | `true` |
+| `spill.blocks` | `["matrioshka:ultimate_block"]` |
+| `spill.itemsPerSecondPerSpeed` | `0.5` |
+| `spill.maxItemsPerSecond` | `60.0` |
+| `spill.speedReferenceBlock` | `minecraft:deepslate` |
+| `spill.drillSpeedPerRpm` | `0.03` |
+| `spill.itemLifespanSeconds` | `60` |
+| `spill.launchSpeed` | `0.3` |
 
 `collapseDelayTicks` is both the time a new world starts with and the most an anchor can wind it back up to. 1.0.3 renamed `anchor.costPerTick` to `anchor.fePerTick` (so the new default replaces an old 1,000,000) and dropped `anchor.bufferFE` and `collapse.anchorGraceTicks`; Forge drops the old keys from the file on the next start. Worlds whose timer started under 1.0.2 keep the time they had left.
 Worlds that already exist start their timer on their next entry after this mod is installed.
@@ -42,6 +52,6 @@ The anchor faces the player who places it and has a `powered` blockstate (true w
 
 ## Building
 
-`./gradlew build`, with JDK 17. The jar is `build/libs/matrioshka_tweaks-<version>.jar`. The only third-party mod jar the build uses is Jade 11.13.2+forge, compile-only from Modrinth's maven (version `LecuGude`, the same file the pack runs) for the anchor's Jade bar; the jar runs without Jade. Infinite Dimensions is called by reflection (checked against the live 2.7.3+1.20.1 jar), and `src/stubs/java` holds compile-only stand-ins for the Sculk Horde and Create: Overdrive types the mixins name, left out of the jar.
+`./gradlew build`, with JDK 17. The jar is `build/libs/matrioshka_tweaks-<version>.jar`. The only third-party mod jar the build uses is Jade 11.13.2+forge, compile-only from Modrinth's maven (version `LecuGude`, the same file the pack runs) for the anchor's Jade bar; the jar runs without Jade. Infinite Dimensions is called by reflection (checked against the live 2.7.3+1.20.1 jar), and `src/stubs/java` holds compile-only stand-ins for the Sculk Horde, Create: Overdrive, Create and Randomium types the code names, left out of the jar.
 
 GitHub Actions builds every push and keeps the jar as an artifact, with its size and SHA-256 in the run summary. Pushing a tag `v<mod_version>` also publishes a release with the jar.

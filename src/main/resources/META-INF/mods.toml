@@ -7,7 +7,7 @@ modId="matrioshka_tweaks"
 version="${version}"
 displayName="MATRIOSHKA Tweaks"
 description='''
-MATRIOSHKA's own tweaks in one jar: Infinite Dimensions worlds collapse once their 5-minute timer runs out, and a Dimensional Anchor fed a steady 100,000 FE/t stops it and winds it back up, Sculk Horde's saved-data checks skip unloaded chunks instead of loading them, Scorched Guns' raid manager no longer saves every 5 seconds (a server crash), and Create: Overdrive Fusion Reactors burn a configurable share of their fuel (12% by default).
+MATRIOSHKA's own tweaks in one jar: Infinite Dimensions worlds collapse once their 5-minute timer runs out, and a Dimensional Anchor fed a steady 100,000 FE/t stops it and winds it back up, Sculk Horde's saved-data checks skip unloaded chunks instead of loading them, Scorched Guns' raid manager no longer saves every 5 seconds (a server crash), Create: Overdrive Fusion Reactors burn a configurable share of their fuel (12% by default), and unbreakable Ultimate Stone flings Randomium loot out of the face a player or a Mechanical Drill is mining, faster the faster they mine.
 '''
 
 [[dependencies.matrioshka_tweaks]]
@@ -59,6 +59,22 @@ side="BOTH"
 # Optional: the raid-save fix applies only to 0.5.5 (see ScorchedGunsMixinPlugin).
 [[dependencies.matrioshka_tweaks]]
 modId="scguns"
+mandatory=false
+versionRange="*"
+ordering="AFTER"
+side="BOTH"
+
+# Optional: Mechanical Drills spill items from Ultimate Stone (see CreateMixinPlugin).
+[[dependencies.matrioshka_tweaks]]
+modId="create"
+mandatory=false
+versionRange="*"
+ordering="AFTER"
+side="BOTH"
+
+# Optional: picks the items Ultimate Stone spills; without it, nothing spills.
+[[dependencies.matrioshka_tweaks]]
+modId="randomium"
 mandatory=false
 versionRange="*"
 ordering="AFTER"
