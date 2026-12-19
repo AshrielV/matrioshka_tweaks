@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "matrioshka.tweaks.compat.infinity",
+  "plugin": "matrioshka.tweaks.mixin.InfinityPortalMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "PortalBlockMixin",
+    "PortalOpenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

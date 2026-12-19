@@ -10,7 +10,7 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-// Compile-only stand-ins for the few Sculk Horde, Create: Overdrive, Create, Randomium and Adpother types the code names.
+// Compile-only stand-ins for the few Sculk Horde, Create: Overdrive, Create, Randomium, Adpother and Infinite Dimensions types the code names.
 // They are left out of the jar, so the public repo never holds a third-party jar.
 sourceSets.main.java.srcDir 'src/stubs/java'
 
@@ -54,6 +54,7 @@ jar {
     exclude 'com/simibubi/**'
     exclude 'net/mehvahdjukaar/**'
     exclude 'com/endertech/**'
+    exclude 'net/codexarchonic/**'
     // Ship the source inside the jar, as sculkhordeunloadedfix did.
     from('src/main/java') { into 'META-INF/sources/src/main/java' }
     from('build.gradle') { into 'META-INF/sources' }
@@ -62,7 +63,7 @@ jar {
             'Specification-Title': 'matrioshka_tweaks',
             'Implementation-Title': 'matrioshka_tweaks',
             'Implementation-Version': project.version,
-            'MixinConfigs': 'matrioshka_tweaks.sculkhorde.mixins.json,matrioshka_tweaks.scguns.mixins.json,matrioshka_tweaks.overdrive.mixins.json,matrioshka_tweaks.create.mixins.json'
+            'MixinConfigs': 'matrioshka_tweaks.sculkhorde.mixins.json,matrioshka_tweaks.scguns.mixins.json,matrioshka_tweaks.overdrive.mixins.json,matrioshka_tweaks.create.mixins.json,matrioshka_tweaks.infinity.mixins.json'
         )
     }
     finalizedBy 'reobfJar'

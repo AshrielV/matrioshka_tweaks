@@ -130,6 +130,15 @@ public final class CollapseEvents {
             if (level == null || InfinityCompat.isTimebombed(level)) {
                 return;
             }
+            if (TweaksConfig.PERMANENT_COLLAPSE.get()) {
+                // The world came back anyway (the portals won't open to it, so likely /warp): erase it again.
+                MatrioshkaTweaks.LOGGER.warn("{} entered {}, which collapsed for good; erasing it again",
+                    player.getGameProfile().getName(), id);
+                player.displayClientMessage(Component.translatable("message.matrioshka_tweaks.collapsed_for_good")
+                    .withStyle(ChatFormatting.DARK_RED), false);
+                erase(server, level, id);
+                return;
+            }
             // Infinite Dimensions restored this world, so it starts over.
             data.resetRecord(record);
         } else if (level != null && InfinityCompat.isTimebombed(level)) {
@@ -181,6 +190,15 @@ public final class CollapseEvents {
             if (r.collapsed || !r.started()) {
                 continue;
             }
+            ServerLevel recordLevel = level(server, r.dimension);
+            if (recordLevel != null && InfinityCompat.isTimebombed(recordLevel)) {
+                // A Reset Charge used by hand: that counts as the collapse.
+                r.collapsed = true;
+                r.anchor = null;
+                data.setDirty();
+                MatrioshkaTweaks.LOGGER.info("{} was erased by a Reset Charge; it counts as collapsed", r.dimension);
+                continue;
+            }
             ensureTimer(data, r, now);
             boolean anchored = anchored(r, now);
             r.advance(now, anchored, maxTicks());
@@ -223,18 +241,23 @@ public final class CollapseEvents {
     }
 
     private static void collapse(MinecraftServer server, CollapseData data, CollapseData.Record r) {
-        ServerLevel level = level(server, r.dimension);
+        boolean erased = erase(server, level(server, r.dimension), r.dimension);
+        r.collapsed = true;
+        r.anchor = null;
+        data.setDirty();
+        MatrioshkaTweaks.LOGGER.info("{} collapsed ({})", r.dimension, erased ? "Reset Charge" : "datapack deleted directly");
+    }
+
+    /** Erases a world through the Reset Charge, or deletes its datapack if that can't run. True for the Reset Charge. */
+    private static boolean erase(MinecraftServer server, ServerLevel level, ResourceLocation id) {
         boolean erased = false;
         if (level != null) {
             erased = InfinityCompat.isTimebombed(level) || InfinityCompat.eraseWorld(level);
         }
         if (!erased) {
-            CollapseFiles.deleteDatapack(server, r.dimension);
+            CollapseFiles.deleteDatapack(server, id);
         }
-        r.collapsed = true;
-        r.anchor = null;
-        data.setDirty();
-        MatrioshkaTweaks.LOGGER.info("{} collapsed ({})", r.dimension, erased ? "Reset Charge" : "datapack deleted directly");
+        return erased;
     }
 
     // ---- messages ----
@@ -296,11 +319,21 @@ public final class CollapseEvents {
         MinecraftServer server = event.getServer();
         CollapseData data = CollapseData.get(server);
         Iterator<CollapseData.Record> it = data.all().iterator();
+        boolean permanent = TweaksConfig.PERMANENT_COLLAPSE.get();
         while (it.hasNext()) {
             CollapseData.Record r = it.next();
-            if (r.collapsed && level(server, r.dimension) == null) {
-                it.remove();
-                data.setDirty();
+            ServerLevel recordLevel = level(server, r.dimension);
+            if (r.collapsed && recordLevel == null) {
+                // Kept for good with collapse.permanent, so the portals know never to open to it.
+                if (!permanent) {
+                    it.remove();
+                    data.setDirty();
+                }
+                continue;
+            }
+            if (r.collapsed && permanent && InfinityCompat.isLoaded() && !InfinityCompat.isTimebombed(recordLevel)) {
+                MatrioshkaTweaks.LOGGER.warn("{} collapsed for good but loaded again; erasing it again", r.dimension);
+                erase(server, recordLevel, r.dimension);
                 continue;
             }
             if (!r.collapsed && r.anchor != null) {
