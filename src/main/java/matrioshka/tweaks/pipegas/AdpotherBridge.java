@@ -19,6 +19,11 @@ final class AdpotherBridge {
         return block instanceof Pollutant;
     }
 
+    /** False in a dimension the gas's own Adpother config leaves it out of. */
+    static boolean allowedIn(ServerLevel level, Block block) {
+        return ((Pollutant) block).inAllowableDimension(level);
+    }
+
     /** Releases units of gas at pos; returns how many units Adpother took. */
     static int release(ServerLevel level, BlockPos pos, Block block, int units) {
         Pollutant gas = (Pollutant) block;

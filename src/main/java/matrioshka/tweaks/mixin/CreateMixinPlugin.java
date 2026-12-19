@@ -15,8 +15,8 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 /**
  * Applies the Create mixins when Create is installed, then logs whether each found its method,
  * so a Create update that renames one shows as a warning: the Mechanical Drill spill (drills then
- * don't spill; players still do) and the open pipe gas release (open pipes then delete liquid gas
- * as Create normally does).
+ * don't spill; players still do), the open pipe gas release (open pipes then delete liquid gas
+ * as Create normally does) and the spout jetpack air fill.
  */
 public class CreateMixinPlugin implements IMixinConfigPlugin {
     private static final Logger LOGGER = LoggerFactory.getLogger("matrioshka_tweaks");
@@ -24,6 +24,7 @@ public class CreateMixinPlugin implements IMixinConfigPlugin {
     private static final String HANDLER = "matrioshka_tweaks$spill";
     private static final String PIPE_TARGET = "com.simibubi.create.content.fluids.OpenEndedPipe$OpenEndFluidHandler";
     private static final String PIPE_HANDLER = "matrioshka_tweaks$pipeGas";
+    private static final String SPOUT_TARGET = "com.simibubi.create.content.fluids.spout.FillingBySpout";
 
     private boolean enabled;
 
@@ -60,6 +61,16 @@ public class CreateMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+        if (targetClassName.equals(SPOUT_TARGET)) {
+            if (calls(targetClass, "getRequiredAmountForItem", "matrioshka_tweaks$airAmount")
+                && calls(targetClass, "fillItem", "matrioshka_tweaks$airFill")) {
+                LOGGER.info("Spouts now fill jetpacks' air from liquid oxygen");
+            } else {
+                LOGGER.warn("Create's FillingBySpout methods weren't found (an update changed them?); "
+                    + "spouts don't fill jetpacks' air until the mixin is rechecked");
+            }
+            return;
+        }
         if (targetClassName.equals(PIPE_TARGET)) {
             if (calls(targetClass, "fill", PIPE_HANDLER)) {
                 LOGGER.info("Open Create pipes now release liquid gas as gas");

@@ -40,6 +40,18 @@ public final class TweaksConfig {
     public static final ForgeConfigSpec.DoubleValue PIPE_GAS_MAX_BLOCKS_PER_SECOND;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> PIPE_GAS_FLUIDS;
 
+    public static final ForgeConfigSpec.BooleanValue GAS_JARS_ENABLED;
+    public static final ForgeConfigSpec.IntValue GAS_JARS_UNITS;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> GAS_JARS;
+
+    public static final ForgeConfigSpec.BooleanValue FAUCET_GAS_ENABLED;
+    public static final ForgeConfigSpec.IntValue FAUCET_GAS_UNITS_PER_BUCKET;
+
+    public static final ForgeConfigSpec.BooleanValue SPOUT_AIR_ENABLED;
+    public static final ForgeConfigSpec.ConfigValue<String> SPOUT_AIR_FLUID;
+    public static final ForgeConfigSpec.IntValue SPOUT_AIR_MB;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> SPOUT_AIR_ITEMS;
+
     /** Ticks in one payment window: the anchor's buffer holds this many ticks of FE and empties every window. */
     public static final int ANCHOR_WINDOW_TICKS = 20;
 
@@ -119,6 +131,44 @@ public final class TweaksConfig {
                 "matrioshka:ozone=adpother:ozone",
                 "matrioshka:sulfur=adpother:sulfur"),
                 o -> o instanceof String s && s.contains("="));
+        b.pop();
+
+        b.push("gasJars");
+        GAS_JARS_ENABLED = b.comment("A filled gas jar thrown like a Supplementaries brick (or fired from a dispenser) bursts where it breaks into a ball of its Adpother gas, packed at the gas's highest density. Gas that finds no open air nearby drops as gas items there.")
+            .define("enabled", true);
+        GAS_JARS_UNITS = b.comment("Gas in one jar, in gas units (one light gas block, one gas item). 64 matches the pack's jar recipes.")
+            .defineInRange("unitsPerJar", 64, 1, 4096);
+        GAS_JARS = b.comment("jar item=gas block pairs. A jar not listed breaks like a brick and releases nothing.")
+            .defineListAllowEmpty("jars", List.of(
+                "matrioshka:carbon_jar=adpother:carbon",
+                "matrioshka:carbon_monoxide_jar=adpother:carbonmonoxide",
+                "matrioshka:hydrogen_jar=adpother:hydrogen",
+                "matrioshka:methane_jar=adpother:methane",
+                "matrioshka:nitrogen_jar=adpother:nitrogen",
+                "matrioshka:oxygen_jar=adpother:oxygen",
+                "matrioshka:ozone_jar=adpother:ozone",
+                "matrioshka:soul_ozone_jar=adpother:ozone",
+                "matrioshka:sulphur_jar=adpother:sulfur"),
+                o -> o instanceof String s && s.contains("="));
+        b.pop();
+
+        b.push("faucetGas");
+        FAUCET_GAS_ENABLED = b.comment("An open Supplementaries faucet on a tank of a liquid gas listed in pipeGas.fluids releases that gas below itself on every pour, as much gas as the liquid it takes. A tank or other fluid container right below the faucet is filled with the liquid instead, as Supplementaries normally does.")
+            .define("enabled", true);
+        FAUCET_GAS_UNITS_PER_BUCKET = b.comment("Gas units released per 1000 mB poured. 64 matches the pack's 1000 mB = 64 gas recipes (16 per 250 mB pour).")
+            .defineInRange("gasUnitsPerBucket", 64, 1, 4096);
+        b.pop();
+
+        b.push("spoutAirFill");
+        SPOUT_AIR_ENABLED = b.comment("A Create spout fills a listed jetpack's air to its full capacity (Capacity enchantment included) from one pour of the fluid below.")
+            .define("enabled", true);
+        SPOUT_AIR_FLUID = b.comment("The fluid that fills the air.")
+            .define("fluid", "matrioshka:oxygen");
+        SPOUT_AIR_MB = b.comment("mB the spout uses for one fill, however empty the jetpack is.")
+            .defineInRange("mb", 1000, 1, 64000);
+        SPOUT_AIR_ITEMS = b.comment("Items the spout fills this way. They must keep their air the way Create backtanks do (an Air tag).")
+            .defineListAllowEmpty("items", List.of("create_jetpack:jetpack", "create_jetpack:netherite_jetpack"),
+                o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
         b.pop();
 
         SPEC = b.build();
