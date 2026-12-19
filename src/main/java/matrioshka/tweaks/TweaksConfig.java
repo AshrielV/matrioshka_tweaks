@@ -1,5 +1,6 @@
 package matrioshka.tweaks;
 
+import java.util.List;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import net.minecraft.resources.ResourceLocation;
@@ -21,6 +22,15 @@ public final class TweaksConfig {
     public static final ForgeConfigSpec.IntValue CHUNK_RADIUS;
 
     public static final ForgeConfigSpec.DoubleValue FUSION_FUEL_MULTIPLIER;
+
+    public static final ForgeConfigSpec.BooleanValue SPILL_ENABLED;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> SPILL_BLOCKS;
+    public static final ForgeConfigSpec.DoubleValue SPILL_ITEMS_PER_SPEED;
+    public static final ForgeConfigSpec.DoubleValue SPILL_MAX_PER_SECOND;
+    public static final ForgeConfigSpec.ConfigValue<String> SPILL_SPEED_REFERENCE;
+    public static final ForgeConfigSpec.DoubleValue SPILL_DRILL_SPEED_PER_RPM;
+    public static final ForgeConfigSpec.IntValue SPILL_ITEM_LIFESPAN_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue SPILL_LAUNCH_SPEED;
 
     /** Ticks in one payment window: the anchor's buffer holds this many ticks of FE and empties every window. */
     public static final int ANCHOR_WINDOW_TICKS = 20;
@@ -55,6 +65,25 @@ public final class TweaksConfig {
         b.push("overdrive");
         FUSION_FUEL_MULTIPLIER = b.comment("Share of Create: Overdrive's own fuel use that a Fusion Reactor burns (0.12 = 12%). Its power output doesn't change. Takes effect without a restart.")
             .defineInRange("fusionFuelMultiplier", 0.12, 0.001, 10.0);
+        b.pop();
+
+        b.push("spill");
+        SPILL_ENABLED = b.comment("Unbreakable spill blocks (Ultimate Stone) fling random items from Randomium's loot pool, with its blacklist, while a player or a Create Mechanical Drill mines them. Off without Randomium.")
+            .define("enabled", true);
+        SPILL_BLOCKS = b.comment("Block ids that spill. They stay unbreakable.")
+            .defineListAllowEmpty("blocks", List.of("matrioshka:ultimate_block"), o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
+        SPILL_ITEMS_PER_SPEED = b.comment("Items per second for each point of mining speed. Mining speed is a player's dig speed against the speedReferenceBlock (1 by hand, 8 for a plain diamond pickaxe, about 35 for netherite with Efficiency V, more with Haste), or drillSpeedPerRpm times a drill's RPM. 0.5 gives 0.5 items a second by hand, 4 with a diamond pickaxe and about 17 with netherite and Efficiency V.")
+            .defineInRange("itemsPerSecondPerSpeed", 0.5, 0.0, 100.0);
+        SPILL_MAX_PER_SECOND = b.comment("Most items a second from one player or one drill, to keep item entities in check.")
+            .defineInRange("maxItemsPerSecond", 60.0, 0.0, 1000.0);
+        SPILL_SPEED_REFERENCE = b.comment("A player's mining speed is measured as if this block were being mined, so pickaxe tier, Efficiency, Haste, Mining Fatigue, water and being off the ground all count (Ultimate Stone itself takes no tool).")
+            .define("speedReferenceBlock", "minecraft:deepslate", o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
+        SPILL_DRILL_SPEED_PER_RPM = b.comment("Mining speed of a Create Mechanical Drill per RPM. 0.03 matches the speed at which the drill breaks ordinary blocks: 256 RPM is about a diamond pickaxe (7.7).")
+            .defineInRange("drillSpeedPerRpm", 0.03, 0.0, 10.0);
+        SPILL_ITEM_LIFESPAN_SECONDS = b.comment("Seconds a spilled item lies on the ground before it despawns. 0 keeps vanilla's 300.")
+            .defineInRange("itemLifespanSeconds", 60, 0, 3600);
+        SPILL_LAUNCH_SPEED = b.comment("How hard items are flung out of the face, in blocks per tick (they also get a little spread and lift).")
+            .defineInRange("launchSpeed", 0.3, 0.0, 2.0);
         b.pop();
 
         SPEC = b.build();

@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "matrioshka.tweaks.compat.create",
+  "plugin": "matrioshka.tweaks.mixin.CreateMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "DrillSpillMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
