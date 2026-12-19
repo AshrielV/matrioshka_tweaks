@@ -7,7 +7,7 @@ modId="matrioshka_tweaks"
 version="${version}"
 displayName="MATRIOSHKA Tweaks"
 description='''
-MATRIOSHKA's own tweaks in one jar: Infinite Dimensions worlds collapse once their 5-minute timer runs out, and a Dimensional Anchor fed a steady 100,000 FE/t stops it and winds it back up, Sculk Horde's saved-data checks skip unloaded chunks instead of loading them, Scorched Guns' raid manager no longer saves every 5 seconds (a server crash), Create: Overdrive Fusion Reactors burn a configurable share of their fuel (12% by default), and unbreakable Ultimate Stone flings Randomium loot out of the face a player or a Mechanical Drill is mining, faster the faster they mine.
+MATRIOSHKA's own tweaks in one jar: Infinite Dimensions worlds collapse once their 5-minute timer runs out, and a Dimensional Anchor fed a steady 100,000 FE/t stops it and winds it back up, Sculk Horde's saved-data checks skip unloaded chunks instead of loading them, Scorched Guns' raid manager no longer saves every 5 seconds (a server crash), Create: Overdrive Fusion Reactors burn a configurable share of their fuel (12% by default), and unbreakable Ultimate Stone flings Randomium loot out of the face a player or a Mechanical Drill is mining, faster the faster they mine, and liquid gas leaving an open Create pipe turns into Adpother gas, one gas block per 16 mB.
 '''
 
 [[dependencies.matrioshka_tweaks]]
@@ -75,6 +75,14 @@ side="BOTH"
 # Optional: picks the items Ultimate Stone spills; without it, nothing spills.
 [[dependencies.matrioshka_tweaks]]
 modId="randomium"
+mandatory=false
+versionRange="*"
+ordering="AFTER"
+side="BOTH"
+
+# Optional: liquid gas from open Create pipes becomes its gas (see PipeGas); without it, any listed block is placed instead.
+[[dependencies.matrioshka_tweaks]]
+modId="adpother"
 mandatory=false
 versionRange="*"
 ordering="AFTER"

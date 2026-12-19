@@ -10,7 +10,7 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
-// Compile-only stand-ins for the few Sculk Horde, Create: Overdrive, Create and Randomium types the code names.
+// Compile-only stand-ins for the few Sculk Horde, Create: Overdrive, Create, Randomium and Adpother types the code names.
 // They are left out of the jar, so the public repo never holds a third-party jar.
 sourceSets.main.java.srcDir 'src/stubs/java'
 
@@ -53,6 +53,7 @@ jar {
     exclude 'de/wutzuket/**'
     exclude 'com/simibubi/**'
     exclude 'net/mehvahdjukaar/**'
+    exclude 'com/endertech/**'
     // Ship the source inside the jar, as sculkhordeunloadedfix did.
     from('src/main/java') { into 'META-INF/sources/src/main/java' }
     from('build.gradle') { into 'META-INF/sources' }
