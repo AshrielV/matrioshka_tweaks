@@ -1,9 +1,12 @@
 package matrioshka.tweaks.compat.infinity;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Optional;
 import matrioshka.tweaks.MatrioshkaTweaks;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.fml.ModList;
@@ -20,6 +23,8 @@ import net.minecraftforge.registries.ForgeRegistries;
  *   <li>{@code Timebombable.infinity$getTimebombProgress()}, mixed into ServerLevel: ticks since the
  *       erase. Players take {@code infinity:world_ceased} damage every 4 ticks once it passes 200,
  *       1 point up to 400 and 2 points after.</li>
+ *   <li>{@code InfinityMod.provider} (public static) and its {@code getPortalKeyAsItem()}, public,
+ *       an {@code Optional<Item>}: the portal key from Infinite Dimensions' config.</li>
  * </ul>
  * If any of these is missing, the collapse falls back to deleting the datapack folder itself.
  */
@@ -36,6 +41,8 @@ public final class InfinityCompat {
     private static Method getPortalDimension;
     private static Class<?> portalClass;
     private static Method getTimebombProgress;
+    private static Field provider;
+    private static Method getPortalKey;
 
     private InfinityCompat() {}
 
@@ -78,6 +85,32 @@ public final class InfinityCompat {
         } catch (ReflectiveOperationException | RuntimeException e) {
             MatrioshkaTweaks.LOGGER.error("Can't find Timebombable.infinity$getTimebombProgress; the collapse damage won't ramp", e);
             getTimebombProgress = null;
+        }
+        try {
+            provider = Class.forName(PKG + "InfinityMod").getField("provider");
+            getPortalKey = provider.getType().getMethod("getPortalKeyAsItem");
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            MatrioshkaTweaks.LOGGER.error("Can't find Infinite Dimensions' portal key setting; a key thrown at a collapsed world isn't turned away", e);
+            provider = null;
+            getPortalKey = null;
+        }
+    }
+
+    /** The portal key item from Infinite Dimensions' config, or null if there is none or it can't be read. */
+    public static Item portalKey() {
+        init();
+        if (getPortalKey == null) {
+            return null;
+        }
+        try {
+            Object p = provider.get(null);
+            if (p == null) {
+                return null;
+            }
+            Object key = getPortalKey.invoke(p);
+            return key instanceof Optional<?> o && o.orElse(null) instanceof Item item ? item : null;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
         }
     }
 

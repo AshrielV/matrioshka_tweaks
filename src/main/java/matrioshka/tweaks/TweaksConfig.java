@@ -16,6 +16,9 @@ public final class TweaksConfig {
     public static final ForgeConfigSpec.ConfigValue<String> DIMENSION_PATTERN;
     public static final ForgeConfigSpec.BooleanValue DELETE_REGION_FILES;
     public static final ForgeConfigSpec.BooleanValue RAMP_DAMAGE;
+    public static final ForgeConfigSpec.BooleanValue PERMANENT_COLLAPSE;
+
+    public static final ForgeConfigSpec.BooleanValue KEY_ON_EVERY_OPEN;
 
     public static final ForgeConfigSpec.IntValue ANCHOR_COST_PER_TICK;
     public static final ForgeConfigSpec.IntValue BIND_RADIUS;
@@ -56,6 +59,13 @@ public final class TweaksConfig {
             .define("deleteRegionFiles", false);
         RAMP_DAMAGE = b.comment("Make the Reset Charge's damage double with every hit that lands, from 10 seconds after it starts (20 seconds after the erase), so armor can't outlast it. Applies to every Reset Charge, not only timed collapses.")
             .define("rampDamage", true);
+        PERMANENT_COLLAPSE = b.comment("A collapsed world can never be opened again: not by an anchor, not by throwing the same book (or any book, key or page that names the same world) into a portal, and not by a portal key. Its record is kept for good, and a collapsed world that comes back anyway (for example through /warp) is erased again as soon as it loads or a player enters it. A Reset Charge used by hand on a world that has been entered counts as a collapse too. Off restores the old behaviour, where the same book brings a fresh copy of the world back after a restart.")
+            .define("permanent", true);
+        b.pop();
+
+        b.push("portal");
+        KEY_ON_EVERY_OPEN = b.comment("Every time an Infinite Dimensions portal to a collapsible world is given a book, or is closed and opened again, it needs a new portal key (Infinite Dimensions' portalKey, the pack's Unleashed Dimensional Pearl) to open. Without this, a book naming a world that already exists opens the portal at once, and a closed portal to a world that exists opens by itself when something walks in or a key touches it, without using the key.")
+            .define("keyOnEveryOpen", true);
         b.pop();
 
         b.push("anchor");
