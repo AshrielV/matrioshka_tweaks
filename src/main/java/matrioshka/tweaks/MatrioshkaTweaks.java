@@ -3,6 +3,7 @@ package matrioshka.tweaks;
 import com.mojang.logging.LogUtils;
 import matrioshka.tweaks.collapse.CollapseDamage;
 import matrioshka.tweaks.collapse.CollapseEvents;
+import matrioshka.tweaks.collapse.Stabilizer;
 import matrioshka.tweaks.pipegas.GasJars;
 import matrioshka.tweaks.spill.PlayerSpill;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -26,6 +27,7 @@ public class MatrioshkaTweaks {
         modBus.addListener(MatrioshkaTweaks::addToCreativeTab);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, TweaksConfig.SPEC);
         MinecraftForge.EVENT_BUS.register(CollapseEvents.class);
+        MinecraftForge.EVENT_BUS.register(Stabilizer.class);
         MinecraftForge.EVENT_BUS.register(CollapseDamage.class);
         MinecraftForge.EVENT_BUS.register(PlayerSpill.class);
         MinecraftForge.EVENT_BUS.register(GasJars.class);

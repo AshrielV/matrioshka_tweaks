@@ -2,6 +2,8 @@ package matrioshka.tweaks.collapse;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -23,6 +25,8 @@ public final class CollapseData extends SavedData {
     public static final long NEVER = -1L;
 
     private final Map<ResourceLocation, Record> records = new HashMap<>();
+    /** Stabilizer blocks (Ultimate Stone) seen next to portals; checked every second while loaded. */
+    private final Set<GlobalPos> stabilizers = new LinkedHashSet<>();
 
     public static final class Record {
         public final ResourceLocation dimension;
@@ -30,6 +34,8 @@ public final class CollapseData extends SavedData {
         /** Game time of the last second an anchor paid for in full. */
         public long lastPaid = NEVER;
         public boolean collapsed;
+        /** Made stable for good by a stabilizer block next to its portal; its timer never runs again. */
+        public boolean stable;
         public GlobalPos anchor;
         /** Ticks left before collapse, as of {@link #leftAt}. */
         long left;
@@ -113,6 +119,16 @@ public final class CollapseData extends SavedData {
         setDirty();
     }
 
+    public Set<GlobalPos> stabilizers() {
+        return stabilizers;
+    }
+
+    public void addStabilizer(GlobalPos pos) {
+        if (stabilizers.add(pos)) {
+            setDirty();
+        }
+    }
+
     public void setAnchor(Record record, GlobalPos anchor) {
         record.anchor = anchor;
         setDirty();
@@ -127,6 +143,7 @@ public final class CollapseData extends SavedData {
             e.putLong("first", r.firstEntry);
             e.putLong("paid", r.lastPaid);
             e.putBoolean("collapsed", r.collapsed);
+            e.putBoolean("stable", r.stable);
             e.putLong("left", r.left);
             e.putLong("leftAt", r.leftAt);
             if (r.anchor != null) {
@@ -136,6 +153,14 @@ public final class CollapseData extends SavedData {
             list.add(e);
         }
         tag.put("records", list);
+        ListTag stones = new ListTag();
+        for (GlobalPos g : stabilizers) {
+            CompoundTag e = new CompoundTag();
+            e.putString("dim", g.dimension().location().toString());
+            e.putLong("pos", g.pos().asLong());
+            stones.add(e);
+        }
+        tag.put("stabilizers", stones);
         return tag;
     }
 
@@ -143,6 +168,14 @@ public final class CollapseData extends SavedData {
         CollapseData data = new CollapseData();
         for (Record r : readRecords(tag)) {
             data.records.put(r.dimension, r);
+        }
+        ListTag stones = tag.getList("stabilizers", Tag.TAG_COMPOUND);
+        for (int i = 0; i < stones.size(); i++) {
+            CompoundTag e = stones.getCompound(i);
+            ResourceLocation dim = ResourceLocation.tryParse(e.getString("dim"));
+            if (dim != null) {
+                data.stabilizers.add(GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), BlockPos.of(e.getLong("pos"))));
+            }
         }
         return data;
     }
@@ -161,6 +194,7 @@ public final class CollapseData extends SavedData {
             r.firstEntry = e.getLong("first");
             r.lastPaid = e.contains("paid") ? e.getLong("paid") : NEVER;
             r.collapsed = e.getBoolean("collapsed");
+            r.stable = e.getBoolean("stable");
             if (e.contains("leftAt")) {
                 r.left = e.getLong("left");
                 r.leftAt = e.getLong("leftAt");
