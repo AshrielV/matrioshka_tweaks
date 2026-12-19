@@ -32,6 +32,11 @@ public final class TweaksConfig {
     public static final ForgeConfigSpec.IntValue SPILL_ITEM_LIFESPAN_SECONDS;
     public static final ForgeConfigSpec.DoubleValue SPILL_LAUNCH_SPEED;
 
+    public static final ForgeConfigSpec.BooleanValue PIPE_GAS_ENABLED;
+    public static final ForgeConfigSpec.IntValue PIPE_GAS_MB_PER_BLOCK;
+    public static final ForgeConfigSpec.DoubleValue PIPE_GAS_MAX_BLOCKS_PER_SECOND;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> PIPE_GAS_FLUIDS;
+
     /** Ticks in one payment window: the anchor's buffer holds this many ticks of FE and empties every window. */
     public static final int ANCHOR_WINDOW_TICKS = 20;
 
@@ -84,6 +89,26 @@ public final class TweaksConfig {
             .defineInRange("itemLifespanSeconds", 60, 0, 3600);
         SPILL_LAUNCH_SPEED = b.comment("How hard items are flung out of the face, in blocks per tick (they also get a little spread and lift).")
             .defineInRange("launchSpeed", 0.3, 0.0, 2.0);
+        b.pop();
+
+        b.push("pipeGas");
+        PIPE_GAS_ENABLED = b.comment("Liquid gas leaving an open Create pipe end becomes the matching gas instead of vanishing. Off, or without Create, open pipes delete it as Create normally does.")
+            .define("enabled", true);
+        PIPE_GAS_MB_PER_BLOCK = b.comment("mB of liquid gas that make one gas block (16 matches the pack's 1000 mB = 64 gas recipes).")
+            .defineInRange("mbPerGasBlock", 16, 1, 1000);
+        PIPE_GAS_MAX_BLOCKS_PER_SECOND = b.comment("Most gas blocks one open pipe end releases a second. The open end only takes that much liquid (this times mbPerGasBlock mB a second), so a faster pump backs up instead of deleting the rest. A pump at 256 RPM pushes 2560 mB a second, 160 blocks' worth.")
+            .defineInRange("maxGasBlocksPerSecond", 10.0, 0.0, 1000.0);
+        PIPE_GAS_FLUIDS = b.comment("fluid=gas block pairs. A fluid not listed spills as Create normally does.")
+            .defineListAllowEmpty("fluids", List.of(
+                "matrioshka:carbon=adpother:carbon",
+                "matrioshka:carbonmonoxide=adpother:carbonmonoxide",
+                "matrioshka:hydrogen=adpother:hydrogen",
+                "matrioshka:methane=adpother:methane",
+                "matrioshka:nitrogen=adpother:nitrogen",
+                "matrioshka:oxygen=adpother:oxygen",
+                "matrioshka:ozone=adpother:ozone",
+                "matrioshka:sulfur=adpother:sulfur"),
+                o -> o instanceof String s && s.contains("="));
         b.pop();
 
         SPEC = b.build();

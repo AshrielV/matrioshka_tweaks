@@ -13,14 +13,17 @@ import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 /**
- * Applies the Mechanical Drill spill mixin when Create is installed, then logs whether it found
- * the drill's tick method, so a Create update that renames it shows as a warning (drills then
- * don't spill; players still do).
+ * Applies the Create mixins when Create is installed, then logs whether each found its method,
+ * so a Create update that renames one shows as a warning: the Mechanical Drill spill (drills then
+ * don't spill; players still do) and the open pipe gas release (open pipes then delete liquid gas
+ * as Create normally does).
  */
 public class CreateMixinPlugin implements IMixinConfigPlugin {
     private static final Logger LOGGER = LoggerFactory.getLogger("matrioshka_tweaks");
     private static final String MODID = "create";
     private static final String HANDLER = "matrioshka_tweaks$spill";
+    private static final String PIPE_TARGET = "com.simibubi.create.content.fluids.OpenEndedPipe$OpenEndFluidHandler";
+    private static final String PIPE_HANDLER = "matrioshka_tweaks$pipeGas";
 
     private boolean enabled;
 
@@ -28,7 +31,7 @@ public class CreateMixinPlugin implements IMixinConfigPlugin {
     public void onLoad(String mixinPackage) {
         enabled = LoadingModList.get().getModFileById(MODID) != null;
         if (!enabled) {
-            LOGGER.info("Create isn't installed; Mechanical Drills don't spill items from Ultimate Stone");
+            LOGGER.info("Create isn't installed; Mechanical Drills don't spill items from Ultimate Stone and no pipe gas is released");
         }
     }
 
@@ -57,18 +60,34 @@ public class CreateMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-        for (MethodNode method : targetClass.methods) {
-            if (!method.name.equals("tick") || !method.desc.equals("()V")) {
-                continue;
+        if (targetClassName.equals(PIPE_TARGET)) {
+            if (calls(targetClass, "fill", PIPE_HANDLER)) {
+                LOGGER.info("Open Create pipes now release liquid gas as gas");
+            } else {
+                LOGGER.warn("Create's open pipe fill() wasn't found (an update changed it?); "
+                    + "open pipes delete liquid gas as before until the mixin is rechecked");
             }
-            for (AbstractInsnNode insn : method.instructions) {
-                if (insn instanceof MethodInsnNode call && call.name.contains(HANDLER)) {
-                    LOGGER.info("Mechanical Drills now spill Randomium items from Ultimate Stone");
-                    return;
-                }
-            }
+            return;
+        }
+        if (calls(targetClass, "tick", HANDLER)) {
+            LOGGER.info("Mechanical Drills now spill Randomium items from Ultimate Stone");
+            return;
         }
         LOGGER.warn("Create's drill tick() wasn't found (an update changed it?); "
             + "Mechanical Drills don't spill items from Ultimate Stone until the mixin is rechecked");
+    }
+
+    private static boolean calls(ClassNode targetClass, String methodName, String handler) {
+        for (MethodNode method : targetClass.methods) {
+            if (!method.name.equals(methodName)) {
+                continue;
+            }
+            for (AbstractInsnNode insn : method.instructions) {
+                if (insn instanceof MethodInsnNode call && call.name.contains(handler)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }
