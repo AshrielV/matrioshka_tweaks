@@ -26,15 +26,16 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.server.ServerLifecycleHooks;
 
 /**
- * The collapse. Each matching world collapses a set time after its first entry, through the
- * Reset Charge's own erase, unless an anchor is paying for it. A world with no paying anchor is
- * "unstable": players are told when they enter it or when its anchor stops, and again 30
- * seconds before it collapses.
+ * The collapse. Each matching world gets a set time (5 minutes) on its first entry. That time
+ * counts down every second no anchor pays for the world in full, and counts back up, to the same
+ * cap, every second one does. At zero the world collapses through the Reset Charge's own erase.
+ * A world with no paying anchor is "unstable": players are told when they enter it or when its
+ * anchor stops paying (at most once every 10 seconds), and again 30 seconds before it collapses.
  */
 public final class CollapseEvents {
-    private static final int CHECK_INTERVAL = 20;
-    /** A payment this recent counts as "anchored right now". */
-    private static final long ANCHORED_WINDOW = 40;
+    private static final int CHECK_INTERVAL = TweaksConfig.ANCHOR_WINDOW_TICKS;
+    /** Shortest gap between two "unstable" messages sent because an anchor stopped paying (10 seconds). */
+    private static final long UNSTABLE_MESSAGE_GAP = 200;
 
     private CollapseEvents() {}
 
@@ -46,12 +47,40 @@ public final class CollapseEvents {
         return server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
     }
 
-    private static boolean anchored(CollapseData.Record r, long now) {
-        return r.lastPaid != CollapseData.NEVER && now - r.lastPaid <= ANCHORED_WINDOW;
+    /**
+     * True if an anchor paid in full for the current second. Anchors settle on the same
+     * game-time boundaries as this check, so a paid second is never older than one window.
+     */
+    public static boolean anchored(CollapseData.Record r, long now) {
+        return r.lastPaid != CollapseData.NEVER && now - r.lastPaid < TweaksConfig.ANCHOR_WINDOW_TICKS;
     }
 
-    private static long deadline(CollapseData.Record r) {
-        return r.deadline(TweaksConfig.COLLAPSE_DELAY_TICKS.get(), TweaksConfig.ANCHOR_GRACE_TICKS.get());
+    private static long maxTicks() {
+        return TweaksConfig.COLLAPSE_DELAY_TICKS.get();
+    }
+
+    /**
+     * Gives a record saved before 1.0.3 (a fixed deadline) a time left, from that deadline,
+     * capped at the delay.
+     */
+    private static void ensureTimer(CollapseData data, CollapseData.Record r, long now) {
+        if (!r.started() || r.leftAt != CollapseData.NEVER) {
+            return;
+        }
+        long delay = maxTicks();
+        long deadline = r.firstEntry + delay;
+        if (r.lastPaid != CollapseData.NEVER) {
+            deadline = Math.max(deadline, r.lastPaid + delay);
+        }
+        r.left = Math.max(0, Math.min(delay, deadline - now));
+        r.leftAt = now;
+        data.setDirty();
+    }
+
+    /** Ticks left before the world collapses, as of now. */
+    public static long ticksLeft(CollapseData data, CollapseData.Record r, long now) {
+        ensureTimer(data, r, now);
+        return r.timeLeft(now, anchored(r, now), maxTicks());
     }
 
     // ---- entering ----
@@ -112,12 +141,14 @@ public final class CollapseEvents {
 
         if (!record.started()) {
             record.firstEntry = now;
+            record.left = maxTicks();
+            record.leftAt = now;
             data.setDirty();
             MatrioshkaTweaks.LOGGER.info("{} entered {} for the first time; it collapses in {} ticks unless anchored",
                 player.getGameProfile().getName(), id, TweaksConfig.COLLAPSE_DELAY_TICKS.get());
         }
         if (!anchored(record, now)) {
-            long left = deadline(record) - now;
+            long left = ticksLeft(data, record, now);
             MatrioshkaTweaks.LOGGER.debug("{} entered {}: {} ticks until collapse", player.getGameProfile().getName(), id, left);
             player.displayClientMessage(unstable(left), false);
             if (left <= TweaksConfig.CRUMBLE_WARNING_SECONDS.get() * 20L) {
@@ -150,26 +181,32 @@ public final class CollapseEvents {
             if (r.collapsed || !r.started()) {
                 continue;
             }
-            if (anchored(r, now)) {
+            ensureTimer(data, r, now);
+            boolean anchored = anchored(r, now);
+            r.advance(now, anchored, maxTicks());
+            data.setDirty();
+            if (anchored) {
                 r.wasAnchored = true;
-                if (r.crumbleSent) {
+                // The world stays "crumbling", sound and all, until its time climbs back above the warning.
+                if (r.crumbleSent && r.left > crumbleTicks) {
                     r.crumbleSent = false;
                     CollapseSound.stopAll(server, r.dimension);
                 }
                 continue;
             }
-            long deadline = deadline(r);
-            if (now >= deadline) {
+            if (r.left <= 0) {
                 due.add(r);
                 continue;
             }
             if (r.wasAnchored) {
-                // The anchor just stopped paying.
+                // The anchor just stopped paying. Flickering power warns at most once every 10 seconds.
                 r.wasAnchored = false;
-                r.crumbleSent = false;
-                tellPlayersIn(server, r.dimension, unstable(deadline - now));
+                if (r.lastUnstableMessage == CollapseData.NEVER || now - r.lastUnstableMessage >= UNSTABLE_MESSAGE_GAP) {
+                    r.lastUnstableMessage = now;
+                    tellPlayersIn(server, r.dimension, unstable(r.left));
+                }
             }
-            if (!r.crumbleSent && deadline - now <= crumbleTicks) {
+            if (!r.crumbleSent && r.left <= crumbleTicks) {
                 r.crumbleSent = true;
                 tellPlayersIn(server, r.dimension, crumbling());
                 ServerLevel crumblingLevel = level(server, r.dimension);

@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** The Dimensional Anchor. POWERED is true while this tick's payment went through; FACING is the front's side. */
+/** The Dimensional Anchor. POWERED is true while the last second was paid in full; FACING is the front's side. */
 public class AnchorCoreBlock extends BaseEntityBlock {
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -61,6 +61,19 @@ public class AnchorCoreBlock extends BaseEntityBlock {
     @Override
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    /** Comparator output: the bound world's time left, 15 at the full 5 minutes and 0 at none. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof AnchorCoreBlockEntity core ? core.comparatorSignal() : 0;
     }
 
     @Override

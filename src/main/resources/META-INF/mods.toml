@@ -7,7 +7,7 @@ modId="matrioshka_tweaks"
 version="${version}"
 displayName="MATRIOSHKA Tweaks"
 description='''
-MATRIOSHKA's own tweaks in one jar: Infinite Dimensions worlds collapse 5 minutes after their first entry unless a powered Dimensional Anchor keeps them, Sculk Horde's saved-data checks skip unloaded chunks instead of loading them, and Scorched Guns' raid manager no longer saves every 5 seconds (a server crash).
+MATRIOSHKA's own tweaks in one jar: Infinite Dimensions worlds collapse once their 5-minute timer runs out, and a Dimensional Anchor fed a steady 100,000 FE/t stops it and winds it back up, Sculk Horde's saved-data checks skip unloaded chunks instead of loading them, Scorched Guns' raid manager no longer saves every 5 seconds (a server crash), and Create: Overdrive Fusion Reactors burn a configurable share of their fuel (12% by default).
 '''
 
 [[dependencies.matrioshka_tweaks]]
@@ -46,6 +46,14 @@ modId="jade"
 mandatory=false
 versionRange="*"
 ordering="NONE"
+side="BOTH"
+
+# Optional: the Fusion Reactor fuel change (see OverdriveMixinPlugin).
+[[dependencies.matrioshka_tweaks]]
+modId="create_overdrive"
+mandatory=false
+versionRange="*"
+ordering="AFTER"
 side="BOTH"
 
 # Optional: the raid-save fix applies only to 0.5.5 (see ScorchedGunsMixinPlugin).

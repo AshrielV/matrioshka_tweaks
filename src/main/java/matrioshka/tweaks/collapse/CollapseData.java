@@ -27,13 +27,20 @@ public final class CollapseData extends SavedData {
     public static final class Record {
         public final ResourceLocation dimension;
         public long firstEntry = NEVER;
+        /** Game time of the last second an anchor paid for in full. */
         public long lastPaid = NEVER;
         public boolean collapsed;
         public GlobalPos anchor;
+        /** Ticks left before collapse, as of {@link #leftAt}. */
+        long left;
+        /** Game time {@link #left} was last brought up to date; NEVER for a record saved before 1.0.3. */
+        long leftAt = NEVER;
         /** Whether an anchor was paying at the last check; not saved. */
         boolean wasAnchored;
-        /** Whether the 30-second warning went out for the current deadline; not saved. */
+        /** Whether the 30-second warning went out and the time left hasn't climbed back above it; not saved. */
         boolean crumbleSent;
+        /** Game time of the last "unstable" message sent because the anchor stopped; not saved. */
+        long lastUnstableMessage = NEVER;
 
         Record(ResourceLocation dimension) {
             this.dimension = dimension;
@@ -43,13 +50,18 @@ public final class CollapseData extends SavedData {
             return firstEntry != NEVER;
         }
 
-        /** Game time at which the world collapses unless it is paid for again. */
-        public long deadline(long delayTicks, long graceTicks) {
-            long deadline = firstEntry + delayTicks;
-            if (lastPaid != NEVER) {
-                deadline = Math.max(deadline, lastPaid + graceTicks);
-            }
-            return deadline;
+        /**
+         * Ticks left before collapse at {@code now}: the saved time left, counted down since it was
+         * last updated, or counted up to {@code maxTicks} if the world is anchored.
+         */
+        public long timeLeft(long now, boolean anchored, long maxTicks) {
+            long elapsed = Math.max(0, now - leftAt);
+            return anchored ? Math.min(maxTicks, left + elapsed) : left - elapsed;
+        }
+
+        void advance(long now, boolean anchored, long maxTicks) {
+            left = timeLeft(now, anchored, maxTicks);
+            leftAt = now;
         }
 
         void reset() {
@@ -57,8 +69,11 @@ public final class CollapseData extends SavedData {
             lastPaid = NEVER;
             collapsed = false;
             anchor = null;
+            left = 0;
+            leftAt = NEVER;
             wasAnchored = false;
             crumbleSent = false;
+            lastUnstableMessage = NEVER;
         }
     }
 
@@ -112,6 +127,8 @@ public final class CollapseData extends SavedData {
             e.putLong("first", r.firstEntry);
             e.putLong("paid", r.lastPaid);
             e.putBoolean("collapsed", r.collapsed);
+            e.putLong("left", r.left);
+            e.putLong("leftAt", r.leftAt);
             if (r.anchor != null) {
                 e.putString("anchorDim", r.anchor.dimension().location().toString());
                 e.putLong("anchorPos", r.anchor.pos().asLong());
@@ -144,6 +161,10 @@ public final class CollapseData extends SavedData {
             r.firstEntry = e.getLong("first");
             r.lastPaid = e.contains("paid") ? e.getLong("paid") : NEVER;
             r.collapsed = e.getBoolean("collapsed");
+            if (e.contains("leftAt")) {
+                r.left = e.getLong("left");
+                r.leftAt = e.getLong("leftAt");
+            }
             // After a restart, an anchor that doesn't come back counts as lost, so players are told.
             r.wasAnchored = r.lastPaid != NEVER;
             if (e.contains("anchorDim")) {
