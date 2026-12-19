@@ -2,6 +2,9 @@ package matrioshka.tweaks.collapse;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Set;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -23,6 +26,12 @@ public final class CollapseData extends SavedData {
     public static final long NEVER = -1L;
 
     private final Map<ResourceLocation, Record> records = new HashMap<>();
+    /**
+     * Stabilizer blocks (Ultimate Stone) seen next to portals, each with the worlds of the portals
+     * in its range when last checked. Checked every second while loaded; a stone in an unloaded
+     * chunk keeps what it had.
+     */
+    private final Map<GlobalPos, Set<ResourceLocation>> stabilizers = new LinkedHashMap<>();
 
     public static final class Record {
         public final ResourceLocation dimension;
@@ -113,6 +122,28 @@ public final class CollapseData extends SavedData {
         setDirty();
     }
 
+    public Map<GlobalPos, Set<ResourceLocation>> stabilizers() {
+        return stabilizers;
+    }
+
+    /** Records a stone and the worlds of the portals now in its range. */
+    public void setStabilizer(GlobalPos pos, Set<ResourceLocation> worlds) {
+        Set<ResourceLocation> old = stabilizers.put(pos, new HashSet<>(worlds));
+        if (!worlds.equals(old)) {
+            setDirty();
+        }
+    }
+
+    /** True while a stabilizer block that is still there has a portal to this world in range. */
+    public boolean isStable(ResourceLocation dimension) {
+        for (Set<ResourceLocation> worlds : stabilizers.values()) {
+            if (worlds.contains(dimension)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void setAnchor(Record record, GlobalPos anchor) {
         record.anchor = anchor;
         setDirty();
@@ -136,6 +167,19 @@ public final class CollapseData extends SavedData {
             list.add(e);
         }
         tag.put("records", list);
+        ListTag stones = new ListTag();
+        for (Map.Entry<GlobalPos, Set<ResourceLocation>> s : stabilizers.entrySet()) {
+            CompoundTag e = new CompoundTag();
+            e.putString("dim", s.getKey().dimension().location().toString());
+            e.putLong("pos", s.getKey().pos().asLong());
+            ListTag worlds = new ListTag();
+            for (ResourceLocation w : s.getValue()) {
+                worlds.add(net.minecraft.nbt.StringTag.valueOf(w.toString()));
+            }
+            e.put("worlds", worlds);
+            stones.add(e);
+        }
+        tag.put("stabilizers", stones);
         return tag;
     }
 
@@ -143,6 +187,23 @@ public final class CollapseData extends SavedData {
         CollapseData data = new CollapseData();
         for (Record r : readRecords(tag)) {
             data.records.put(r.dimension, r);
+        }
+        ListTag stones = tag.getList("stabilizers", Tag.TAG_COMPOUND);
+        for (int i = 0; i < stones.size(); i++) {
+            CompoundTag e = stones.getCompound(i);
+            ResourceLocation dim = ResourceLocation.tryParse(e.getString("dim"));
+            if (dim == null) {
+                continue;
+            }
+            Set<ResourceLocation> worlds = new HashSet<>();
+            ListTag list = e.getList("worlds", Tag.TAG_STRING);
+            for (int j = 0; j < list.size(); j++) {
+                ResourceLocation w = ResourceLocation.tryParse(list.getString(j));
+                if (w != null) {
+                    worlds.add(w);
+                }
+            }
+            data.stabilizers.put(GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dim), BlockPos.of(e.getLong("pos"))), worlds);
         }
         return data;
     }

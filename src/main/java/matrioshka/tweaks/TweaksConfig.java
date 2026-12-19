@@ -20,6 +20,9 @@ public final class TweaksConfig {
 
     public static final ForgeConfigSpec.BooleanValue KEY_ON_EVERY_OPEN;
 
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> STABILIZER_BLOCKS;
+    public static final ForgeConfigSpec.IntValue STABILIZER_RADIUS;
+
     public static final ForgeConfigSpec.IntValue ANCHOR_COST_PER_TICK;
     public static final ForgeConfigSpec.IntValue BIND_RADIUS;
     public static final ForgeConfigSpec.IntValue CHUNK_RADIUS;
@@ -81,6 +84,13 @@ public final class TweaksConfig {
         b.push("portal");
         KEY_ON_EVERY_OPEN = b.comment("Every time an Infinite Dimensions portal to a collapsible world is given a book, or is closed and opened again, it needs a new portal key (Infinite Dimensions' portalKey, the pack's Unleashed Dimensional Pearl) to open. Without this, a book naming a world that already exists opens the portal at once, and a closed portal to a world that exists opens by itself when something walks in or a key touches it, without using the key.")
             .define("keyOnEveryOpen", true);
+        b.pop();
+
+        b.push("stabilizer");
+        STABILIZER_BLOCKS = b.comment("Blocks that, placed within stabilizer.radius blocks of an Infinite Dimensions portal, keep that portal's world stable while they stay, with no anchor: its collapse timer counts as anchored. Once the block is gone or the portal is out of range, the world follows the normal anchor rules again, unless another stabilizer or a paying anchor still holds it. Right-clicking one with an empty hand lists the worlds it keeps stable. Empty turns this off.")
+            .defineListAllowEmpty("blocks", List.of("matrioshka:ultimate_block"), o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
+        STABILIZER_RADIUS = b.comment("How far from a stabilizer block, in blocks, it finds portals (a cube, like the anchor's bindRadius).")
+            .defineInRange("radius", 5, 1, 16);
         b.pop();
 
         b.push("anchor");
