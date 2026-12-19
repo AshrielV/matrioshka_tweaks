@@ -9,6 +9,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.ItemSupplier;
 import net.minecraft.world.item.Item;
@@ -31,8 +33,9 @@ import net.minecraftforge.registries.ForgeRegistries;
  * become a ball of its Adpother gas at the highest density (see GasPlacer), centred on the open
  * block in front of the face it hit, or the block it hit an entity in. Whatever doesn't fit in the
  * open air there drops as that gas's items at the break spot, so no gas is lost. In a dimension the
- * gas's Adpother config leaves out, it all drops as items. The jar itself is used up, as a thrown
- * brick is.
+ * gas's Adpother config leaves out, it all drops as items. A jar in gasJars.entityJars (helium and
+ * xenon, which have no Adpother gas) instead releases one of its entity (Enlightened End's disturbed
+ * helium or xenon gas) on that block. The jar itself is used up, as a thrown brick is.
  */
 public final class GasJars {
     private GasJars() {}
@@ -56,13 +59,21 @@ public final class GasJars {
             return;
         }
         ItemStack jar = supplier.getItem();
-        Block gas = jar.isEmpty() ? null : gasFor(jar.getItem());
-        if (gas == null || !GasRelease.isGasBlock(gas)) {
+        if (jar.isEmpty()) {
             return;
         }
         BlockPos center = hit instanceof BlockHitResult blockHit
             ? blockHit.getBlockPos().relative(blockHit.getDirection())
             : BlockPos.containing(hit.getLocation());
+        EntityType<?> creature = entityFor(jar.getItem());
+        if (creature != null) {
+            creature.spawn(level, center, MobSpawnType.MOB_SUMMONED);
+            return;
+        }
+        Block gas = gasFor(jar.getItem());
+        if (gas == null || !GasRelease.isGasBlock(gas)) {
+            return;
+        }
         int units = TweaksConfig.GAS_JARS_UNITS.get();
         int placed = GasRelease.allowedIn(level, gas) ? GasPlacer.place(level, center, gas, units) : 0;
         dropItems(level, hit.getLocation(), gas, units - placed);
@@ -89,6 +100,30 @@ public final class GasJars {
             level.addFreshEntity(drop);
             count -= n;
         }
+    }
+
+    private static List<? extends String> cachedEntitySource;
+    private static Map<Item, EntityType<?>> cachedEntities = Map.of();
+
+    static EntityType<?> entityFor(Item jar) {
+        List<? extends String> source = TweaksConfig.GAS_JAR_ENTITIES.get();
+        if (source != cachedEntitySource) {
+            Map<Item, EntityType<?>> map = new HashMap<>();
+            for (String entry : source) {
+                String[] parts = entry.split("=", 2);
+                ResourceLocation itemId = parts.length == 2 ? ResourceLocation.tryParse(parts[0].trim()) : null;
+                ResourceLocation typeId = parts.length == 2 ? ResourceLocation.tryParse(parts[1].trim()) : null;
+                if (itemId == null || typeId == null || !ForgeRegistries.ITEMS.containsKey(itemId)
+                    || !ForgeRegistries.ENTITY_TYPES.containsKey(typeId)) {
+                    MatrioshkaTweaks.LOGGER.warn("gasJars.entityJars: can't read '{}', or no such item or entity; skipped", entry);
+                    continue;
+                }
+                map.put(ForgeRegistries.ITEMS.getValue(itemId), ForgeRegistries.ENTITY_TYPES.getValue(typeId));
+            }
+            cachedEntities = map;
+            cachedEntitySource = source;
+        }
+        return cachedEntities.get(jar);
     }
 
     static Block gasFor(Item jar) {

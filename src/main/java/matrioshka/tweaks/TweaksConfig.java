@@ -39,10 +39,13 @@ public final class TweaksConfig {
     public static final ForgeConfigSpec.IntValue PIPE_GAS_MB_PER_BLOCK;
     public static final ForgeConfigSpec.DoubleValue PIPE_GAS_MAX_BLOCKS_PER_SECOND;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> PIPE_GAS_FLUIDS;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> PIPE_GAS_SPLIT_FLUIDS;
+    public static final ForgeConfigSpec.DoubleValue PIPE_GAS_SPLIT_RATE;
 
     public static final ForgeConfigSpec.BooleanValue GAS_JARS_ENABLED;
     public static final ForgeConfigSpec.IntValue GAS_JARS_UNITS;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> GAS_JARS;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> GAS_JAR_ENTITIES;
 
     public static final ForgeConfigSpec.BooleanValue FAUCET_GAS_ENABLED;
     public static final ForgeConfigSpec.IntValue FAUCET_GAS_UNITS_PER_BUCKET;
@@ -131,6 +134,12 @@ public final class TweaksConfig {
                 "matrioshka:ozone=adpother:ozone",
                 "matrioshka:sulfur=adpother:sulfur"),
                 o -> o instanceof String s && s.contains("="));
+        PIPE_GAS_SPLIT_FLUIDS = b.comment("fluid=gas+gas pairs for a liquid that is a mix of gases. It comes out of an open pipe end as equal amounts of each gas, mbPerGasBlock mB per gas block as for other fluids (1000 mB of methohydrogen, mixed from 500 mB each of methane and hydrogen, gives 31 or 32 blocks of each). A fluid listed in fluids is released as that one gas instead.")
+            .defineListAllowEmpty("splitFluids", List.of(
+                "matrioshka:methohydrogen=adpother:methane+adpother:hydrogen"),
+                o -> o instanceof String s && s.contains("="));
+        PIPE_GAS_SPLIT_RATE = b.comment("A split fluid's open end releases this share of maxGasBlocksPerSecond (0.5: 5 gas blocks a second, 80 mB a second, at the default 10), and takes only that much liquid.")
+            .defineInRange("splitRateMultiplier", 0.5, 0.0, 10.0);
         b.pop();
 
         b.push("gasJars");
@@ -138,7 +147,7 @@ public final class TweaksConfig {
             .define("enabled", true);
         GAS_JARS_UNITS = b.comment("Gas in one jar, in gas units (one light gas block, one gas item). 64 matches the pack's jar recipes.")
             .defineInRange("unitsPerJar", 64, 1, 4096);
-        GAS_JARS = b.comment("jar item=gas block pairs. A jar not listed breaks like a brick and releases nothing.")
+        GAS_JARS = b.comment("jar item=gas block pairs. A jar listed neither here nor in entityJars breaks like a brick and releases nothing.")
             .defineListAllowEmpty("jars", List.of(
                 "matrioshka:carbon_jar=adpother:carbon",
                 "matrioshka:carbon_monoxide_jar=adpother:carbonmonoxide",
@@ -149,6 +158,11 @@ public final class TweaksConfig {
                 "matrioshka:ozone_jar=adpother:ozone",
                 "matrioshka:soul_ozone_jar=adpother:ozone",
                 "matrioshka:sulphur_jar=adpother:sulfur"),
+                o -> o instanceof String s && s.contains("="));
+        GAS_JAR_ENTITIES = b.comment("jar item=entity pairs: a jar of a gas with no Adpother gas releases one of that entity where it breaks instead.")
+            .defineListAllowEmpty("entityJars", List.of(
+                "enlightened_end:helium_jar=enlightened_end:disturbed_helium_gas",
+                "enlightened_end:xenon_jar=enlightened_end:disturbed_xenon_gas"),
                 o -> o instanceof String s && s.contains("="));
         b.pop();
 

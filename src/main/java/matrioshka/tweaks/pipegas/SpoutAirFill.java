@@ -14,8 +14,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 /**
  * A Create spout pouring spoutAirFill.mb (1000) mB of spoutAirFill.fluid (liquid oxygen) onto a
  * listed jetpack fills its air to full at once, whatever its capacity: Create's own maximum for
- * that item (BacktankUtil.maxAir, so the Capacity enchantment counts). Everything else on the
- * jetpack (enchantments, name, damage) stays. A full jetpack is passed over, as Create passes over
+ * that item (BacktankUtil.maxAir, so the Capacity enchantment counts). Only the Air tag changes:
+ * the rest of the item's data (enchantments, Apotheosis sockets and gems, name, damage, anything
+ * else in its tags or capabilities) is copied over as it was. A full jetpack is passed over, as Create passes over
  * a full bucket. A Create filling recipe can't do this itself, because its output is a fixed item
  * that would wipe the jetpack's tags; the pack's KubeJS recipe of the same shape is there so EMI
  * shows it, and this answers the spout before that recipe is looked at.
@@ -42,6 +43,7 @@ public final class SpoutAirFill {
         if (!ours(stack, fluid)) {
             return null;
         }
+        // copyWithCount copies the whole stack: every tag and the capability data.
         ItemStack filled = stack.copyWithCount(1);
         filled.getOrCreateTag().putFloat("Air", BacktankUtil.maxAir(filled));
         fluid.shrink(requiredAmount);
