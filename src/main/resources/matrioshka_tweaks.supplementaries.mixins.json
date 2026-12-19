@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "matrioshka.tweaks.compat.supplementaries",
+  "plugin": "matrioshka.tweaks.mixin.SupplementariesMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "FaucetGasMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
