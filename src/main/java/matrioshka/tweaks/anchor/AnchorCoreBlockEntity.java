@@ -44,6 +44,8 @@ public class AnchorCoreBlockEntity extends BlockEntity {
     private long receivedInWindow;
     /** Average FE/t taken in over the last full second; shown by Jade. */
     private int inputPerTick;
+    /** Comparator output, 0 to 15, from the bound world's time left; updated every second. */
+    private int comparatorSignal;
 
     private final IEnergyStorage storage = new IEnergyStorage() {
         @Override
@@ -109,6 +111,24 @@ public class AnchorCoreBlockEntity extends BlockEntity {
         return energy;
     }
 
+    public int comparatorSignal() {
+        return comparatorSignal;
+    }
+
+    /**
+     * 0 with no time left (or no world held by this anchor), 15 at the full collapseDelayTicks,
+     * and 1 to 14 in between, the way a container counts: any time left gives at least 1.
+     */
+    static int signalFor(long left, long max) {
+        if (left <= 0 || max <= 0) {
+            return 0;
+        }
+        if (left >= max) {
+            return 15;
+        }
+        return 1 + (int) (14 * left / max);
+    }
+
     // ---- ticking ----
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, AnchorCoreBlockEntity be) {
@@ -145,8 +165,21 @@ public class AnchorCoreBlockEntity extends BlockEntity {
             energy = 0;
             setChanged();
         }
+        int signal = 0;
+        if (claimed && data != null) {
+            CollapseData.Record record = data.get(boundDimension);
+            if (record != null && !record.collapsed) {
+                long max = TweaksConfig.COLLAPSE_DELAY_TICKS.get();
+                // A world nobody has entered yet still has its full time.
+                signal = signalFor(record.started() ? CollapseEvents.ticksLeft(data, record, now) : max, max);
+            }
+        }
         if (state.getValue(AnchorCoreBlock.POWERED) != paid) {
             level.setBlock(worldPosition, state.setValue(AnchorCoreBlock.POWERED, paid), Block.UPDATE_CLIENTS);
+        }
+        if (signal != comparatorSignal) {
+            comparatorSignal = signal;
+            level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
         }
     }
 

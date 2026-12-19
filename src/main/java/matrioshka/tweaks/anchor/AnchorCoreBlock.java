@@ -64,6 +64,19 @@ public class AnchorCoreBlock extends BaseEntityBlock {
     }
 
     @Override
+    @SuppressWarnings("deprecation")
+    public boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    /** Comparator output: the bound world's time left, 15 at the full 5 minutes and 0 at none. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof AnchorCoreBlockEntity core ? core.comparatorSignal() : 0;
+    }
+
+    @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new AnchorCoreBlockEntity(pos, state);
     }
