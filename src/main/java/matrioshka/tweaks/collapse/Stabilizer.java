@@ -1,9 +1,9 @@
 package matrioshka.tweaks.collapse;
 
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import matrioshka.tweaks.MatrioshkaTweaks;
 import matrioshka.tweaks.TweaksConfig;
 import matrioshka.tweaks.compat.infinity.InfinityCompat;
@@ -26,13 +26,15 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * Ultimate Stone as a stabilizer. A stabilizer block within {@code stabilizer.radius} (5) blocks
- * of an Infinite Dimensions portal makes the world that portal leads to stable for good: the
- * record is marked stable, its collapse timer stops and never runs again, with no anchor. The
- * mark stays even if the portal or the stone is later changed or removed. Stones are found when
- * placed and when right-clicked, then checked once a second while their chunk is loaded, so a
- * portal lit or re-booked next to one later is stabilized too. Right-clicking one with an empty
- * hand lists the worlds of the portals in range; with no portal in range it does nothing.
+ * Ultimate Stone as a stabilizer. While a stabilizer block sits within {@code stabilizer.radius}
+ * (5) blocks of an Infinite Dimensions portal, the world that portal leads to is stable: its
+ * collapse timer counts as anchored, with no anchor. Stones are found when placed and when
+ * right-clicked, then checked once a second while their chunk is loaded, so a portal lit or given
+ * a new book next to one later is stabilized too, and a stone that is gone, or a portal no longer
+ * in range, stops counting at the next check. The world then follows the normal anchor rules
+ * again, unless another stone or a paying anchor still holds it. A stone in an unloaded chunk
+ * keeps the worlds it had at its last check. Right-clicking one with an empty hand lists the
+ * worlds of the portals in range; with no portal in range it does nothing.
  */
 public final class Stabilizer {
     private Stabilizer() {}
@@ -66,20 +68,19 @@ public final class Stabilizer {
         return out;
     }
 
-    /** Marks these worlds stable for good. Collapsed worlds stay collapsed. */
-    static void stabilize(MinecraftServer server, CollapseData data, Map<ResourceLocation, BlockPos> portals, BlockPos stone) {
+    /** Records which worlds this stone now holds. Collapsed worlds stay collapsed. */
+    static void stabilize(MinecraftServer server, CollapseData data, GlobalPos stone, Map<ResourceLocation, BlockPos> portals) {
+        Set<ResourceLocation> before = data.stabilizers().getOrDefault(stone, Set.of());
         for (ResourceLocation dim : portals.keySet()) {
-            CollapseData.Record r = data.getOrCreate(dim);
-            if (r.collapsed || r.stable) {
-                continue;
+            if (!data.isStable(dim)) {
+                MatrioshkaTweaks.LOGGER.info("{} is stable while the stabilizer at {} stays", dim, stone);
             }
-            r.stable = true;
-            data.setDirty();
-            if (r.crumbleSent) {
-                r.crumbleSent = false;
-                CollapseSound.stopAll(server, dim);
+        }
+        data.setStabilizer(stone, portals.keySet());
+        for (ResourceLocation dim : before) {
+            if (!data.isStable(dim)) {
+                MatrioshkaTweaks.LOGGER.info("{} is no longer held by the stabilizer at {}", dim, stone);
             }
-            MatrioshkaTweaks.LOGGER.info("{} is stable for good (stabilizer at {})", dim, stone);
         }
     }
 
@@ -88,19 +89,18 @@ public final class Stabilizer {
         if (TweaksConfig.STABILIZER_BLOCKS.get().isEmpty()) {
             return;
         }
-        Iterator<GlobalPos> it = data.stabilizers().iterator();
-        while (it.hasNext()) {
-            GlobalPos g = it.next();
+        for (GlobalPos g : List.copyOf(data.stabilizers().keySet())) {
             ServerLevel level = server.getLevel(g.dimension());
             if (level == null || !level.isLoaded(g.pos())) {
                 continue;
             }
             if (!isStabilizer(level.getBlockState(g.pos()))) {
-                it.remove();
+                Set<ResourceLocation> lost = data.stabilizers().remove(g);
                 data.setDirty();
+                MatrioshkaTweaks.LOGGER.info("Stabilizer at {} is gone; it no longer holds {}", g, lost);
                 continue;
             }
-            stabilize(server, data, portalsNear(level, g.pos()), g.pos());
+            stabilize(server, data, g, portalsNear(level, g.pos()));
         }
     }
 
@@ -112,8 +112,7 @@ public final class Stabilizer {
         }
         Map<ResourceLocation, BlockPos> portals = portalsNear(level, event.getPos());
         CollapseData data = CollapseData.get(level.getServer());
-        data.addStabilizer(GlobalPos.of(level.dimension(), event.getPos().immutable()));
-        stabilize(level.getServer(), data, portals, event.getPos());
+        stabilize(level.getServer(), data, GlobalPos.of(level.dimension(), event.getPos().immutable()), portals);
     }
 
     @SubscribeEvent
@@ -131,8 +130,7 @@ public final class Stabilizer {
             return;
         }
         CollapseData data = CollapseData.get(level.getServer());
-        data.addStabilizer(GlobalPos.of(level.dimension(), event.getPos().immutable()));
-        stabilize(level.getServer(), data, portals, event.getPos());
+        stabilize(level.getServer(), data, GlobalPos.of(level.dimension(), event.getPos().immutable()), portals);
 
         MutableComponent msg = Component.translatable("message.matrioshka_tweaks.stabilizer_list",
             level.getBlockState(event.getPos()).getBlock().getName());

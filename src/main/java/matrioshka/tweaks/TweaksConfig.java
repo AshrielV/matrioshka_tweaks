@@ -87,7 +87,7 @@ public final class TweaksConfig {
         b.pop();
 
         b.push("stabilizer");
-        STABILIZER_BLOCKS = b.comment("Blocks that, placed within stabilizer.radius blocks of an Infinite Dimensions portal, make that portal's world stable for good, with no anchor: its collapse timer stops and never starts again. Right-clicking one with an empty hand lists the worlds it keeps stable. Empty turns this off.")
+        STABILIZER_BLOCKS = b.comment("Blocks that, placed within stabilizer.radius blocks of an Infinite Dimensions portal, keep that portal's world stable while they stay, with no anchor: its collapse timer counts as anchored. Once the block is gone or the portal is out of range, the world follows the normal anchor rules again, unless another stabilizer or a paying anchor still holds it. Right-clicking one with an empty hand lists the worlds it keeps stable. Empty turns this off.")
             .defineListAllowEmpty("blocks", List.of("matrioshka:ultimate_block"), o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
         STABILIZER_RADIUS = b.comment("How far from a stabilizer block, in blocks, it finds portals (a cube, like the anchor's bindRadius).")
             .defineInRange("radius", 5, 1, 16);

@@ -156,7 +156,7 @@ public final class CollapseEvents {
             MatrioshkaTweaks.LOGGER.info("{} entered {} for the first time; it collapses in {} ticks unless anchored",
                 player.getGameProfile().getName(), id, TweaksConfig.COLLAPSE_DELAY_TICKS.get());
         }
-        if (!anchored(record, now) && !record.stable) {
+        if (!anchored(record, now) && !data.isStable(id)) {
             long left = ticksLeft(data, record, now);
             MatrioshkaTweaks.LOGGER.debug("{} entered {}: {} ticks until collapse", player.getGameProfile().getName(), id, left);
             player.displayClientMessage(unstable(left), false);
@@ -202,8 +202,8 @@ public final class CollapseEvents {
                 continue;
             }
             ensureTimer(data, r, now);
-            // A stabilized world counts as anchored for good: its time winds back up and stays there.
-            boolean anchored = anchored(r, now) || r.stable;
+            // A world held by a stabilizer counts as anchored: its time winds back up while it lasts.
+            boolean anchored = anchored(r, now) || data.isStable(r.dimension);
             r.advance(now, anchored, maxTicks());
             data.setDirty();
             if (anchored) {
