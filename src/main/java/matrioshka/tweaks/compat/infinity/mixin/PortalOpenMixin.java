@@ -1,4 +1,4 @@
-package matrioshka.tweaks.compat.infinity;
+package matrioshka.tweaks.compat.infinity.mixin;
 
 import matrioshka.tweaks.collapse.PortalRules;
 import net.codexarchonic.infinity.block.entity.InfinityPortalBlockEntity;
