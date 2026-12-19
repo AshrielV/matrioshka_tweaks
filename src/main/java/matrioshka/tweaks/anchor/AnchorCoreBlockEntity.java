@@ -29,8 +29,10 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Holds one Infinite Dimensions world open. Bound on placement to the portal it sits next to,
- * it takes FE from any face and pays {@code costPerTick} each tick. A paid tick is recorded in
- * the overworld's collapse data, so the timer sees it even while this block's chunk is unloaded.
+ * it takes FE from any face into a buffer of 20 ticks' worth of {@code fePerTick}. Every second,
+ * on the overworld's game-time boundary, the buffer is checked and emptied: full means that second
+ * is paid, so only a steady feed at the full rate holds the world. A paid second is recorded in the
+ * overworld's collapse data, so the timer sees it even while this block's chunk is unloaded.
  */
 public class AnchorCoreBlockEntity extends BlockEntity {
     private ResourceLocation boundDimension;
@@ -38,9 +40,8 @@ public class AnchorCoreBlockEntity extends BlockEntity {
     private boolean ticketsHeld;
     private int ticketRadius;
     private boolean claimed;
-    /** FE taken in since the last averaging window closed. */
+    /** FE taken in since the last window closed. */
     private long receivedInWindow;
-    private int windowTicks;
     /** Average FE/t taken in over the last full second; shown by Jade. */
     private int inputPerTick;
 
@@ -90,8 +91,9 @@ public class AnchorCoreBlockEntity extends BlockEntity {
         super(ModRegistry.ANCHOR_CORE_BE.get(), pos, state);
     }
 
+    /** One window's worth of the rate: 20 ticks of fePerTick. */
     private static int capacity() {
-        return TweaksConfig.ANCHOR_BUFFER.get();
+        return TweaksConfig.ANCHOR_COST_PER_TICK.get() * TweaksConfig.ANCHOR_WINDOW_TICKS;
     }
 
     public ResourceLocation boundDimension() {
@@ -116,29 +118,32 @@ public class AnchorCoreBlockEntity extends BlockEntity {
     }
 
     private void tickServer(ServerLevel level, BlockState state) {
-        if (++windowTicks >= 20) {
-            inputPerTick = (int) Math.min(Integer.MAX_VALUE, receivedInWindow / windowTicks);
-            receivedInWindow = 0;
-            windowTicks = 0;
-        }
-        boolean paid = false;
+        MinecraftServer server = level.getServer();
+        CollapseData data = null;
         if (boundDimension != null && InfinityCompat.isLoaded()) {
-            MinecraftServer server = level.getServer();
-            CollapseData data = CollapseData.get(server);
+            data = CollapseData.get(server);
             CollapseData.Record record = data.getOrCreate(boundDimension);
             claimed = !record.collapsed && claim(server, data, record);
             if (claimed) {
                 holdTickets(level);
-                int cost = TweaksConfig.ANCHOR_COST_PER_TICK.get();
-                if (energy >= cost) {
-                    energy -= cost;
-                    setChanged();
-                    data.recordPayment(boundDimension, CollapseData.now(server));
-                    paid = true;
-                }
             } else {
                 releaseTickets(level);
             }
+        }
+        long now = CollapseData.now(server);
+        if (now % TweaksConfig.ANCHOR_WINDOW_TICKS != 0) {
+            return;
+        }
+        // Close this second's window: a full buffer pays for it, and the buffer always empties.
+        inputPerTick = (int) Math.min(Integer.MAX_VALUE, receivedInWindow / TweaksConfig.ANCHOR_WINDOW_TICKS);
+        receivedInWindow = 0;
+        boolean paid = claimed && data != null && energy >= capacity();
+        if (paid) {
+            data.recordPayment(boundDimension, now);
+        }
+        if (energy != 0) {
+            energy = 0;
+            setChanged();
         }
         if (state.getValue(AnchorCoreBlock.POWERED) != paid) {
             level.setBlock(worldPosition, state.setValue(AnchorCoreBlock.POWERED, paid), Block.UPDATE_CLIENTS);
@@ -275,9 +280,8 @@ public class AnchorCoreBlockEntity extends BlockEntity {
         }
         Component msg = Component.translatable("message.matrioshka_tweaks.status", boundDimension.toString(),
             nf.format(energy), nf.format(capacity()), state);
-        if (record != null && record.started() && !paid) {
-            long left = record.deadline(TweaksConfig.COLLAPSE_DELAY_TICKS.get(), TweaksConfig.ANCHOR_GRACE_TICKS.get())
-                - CollapseData.now(server);
+        if (record != null && record.started()) {
+            long left = CollapseEvents.ticksLeft(data, record, CollapseData.now(server));
             msg = msg.copy().append(" (" + CollapseEvents.formatTicks(left) + ")");
         }
         tell(player, msg, paid ? ChatFormatting.GREEN : ChatFormatting.YELLOW);

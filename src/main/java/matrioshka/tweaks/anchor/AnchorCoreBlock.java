@@ -25,7 +25,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** The Dimensional Anchor. POWERED is true while this tick's payment went through; FACING is the front's side. */
+/** The Dimensional Anchor. POWERED is true while the last second was paid in full; FACING is the front's side. */
 public class AnchorCoreBlock extends BaseEntityBlock {
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;

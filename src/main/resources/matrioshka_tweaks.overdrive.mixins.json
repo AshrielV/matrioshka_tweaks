@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "matrioshka.tweaks.compat.overdrive",
+  "plugin": "matrioshka.tweaks.mixin.OverdriveMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "FusionReactorCoreMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

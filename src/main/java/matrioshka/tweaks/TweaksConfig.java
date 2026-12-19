@@ -11,16 +11,19 @@ public final class TweaksConfig {
 
     public static final ForgeConfigSpec.BooleanValue COLLAPSE_ENABLED;
     public static final ForgeConfigSpec.IntValue COLLAPSE_DELAY_TICKS;
-    public static final ForgeConfigSpec.IntValue ANCHOR_GRACE_TICKS;
     public static final ForgeConfigSpec.IntValue CRUMBLE_WARNING_SECONDS;
     public static final ForgeConfigSpec.ConfigValue<String> DIMENSION_PATTERN;
     public static final ForgeConfigSpec.BooleanValue DELETE_REGION_FILES;
     public static final ForgeConfigSpec.BooleanValue RAMP_DAMAGE;
 
     public static final ForgeConfigSpec.IntValue ANCHOR_COST_PER_TICK;
-    public static final ForgeConfigSpec.IntValue ANCHOR_BUFFER;
     public static final ForgeConfigSpec.IntValue BIND_RADIUS;
     public static final ForgeConfigSpec.IntValue CHUNK_RADIUS;
+
+    public static final ForgeConfigSpec.DoubleValue FUSION_FUEL_MULTIPLIER;
+
+    /** Ticks in one payment window: the anchor's buffer holds this many ticks of FE and empties every window. */
+    public static final int ANCHOR_WINDOW_TICKS = 20;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -28,10 +31,8 @@ public final class TweaksConfig {
         b.push("collapse");
         COLLAPSE_ENABLED = b.comment("Turns the collapse timer on or off.")
             .define("enabled", true);
-        COLLAPSE_DELAY_TICKS = b.comment("Server ticks after a world's first entry before it collapses (6000 = 5 minutes). The clock is the overworld's game time, so it pauses while the server is off.")
+        COLLAPSE_DELAY_TICKS = b.comment("Server ticks a world has left when it is first entered (6000 = 5 minutes), and the most it can have. The timer counts down while no anchor holds the world and back up, to this cap, while one does. The clock is the overworld's game time, so it pauses while the server is off.")
             .defineInRange("collapseDelayTicks", 6000, 20, Integer.MAX_VALUE);
-        ANCHOR_GRACE_TICKS = b.comment("Ticks a world survives after its anchor stops paying. The world becomes unstable then, and players inside are told when it collapses (6000 = 5 minutes).")
-            .defineInRange("anchorGraceTicks", 6000, 1, Integer.MAX_VALUE);
         CRUMBLE_WARNING_SECONDS = b.comment("Seconds before collapse at which players inside get the second warning.")
             .defineInRange("crumbleWarningSeconds", 30, 1, 3600);
         DIMENSION_PATTERN = b.comment("Regex over the full dimension id. Only matching worlds collapse.")
@@ -43,14 +44,17 @@ public final class TweaksConfig {
         b.pop();
 
         b.push("anchor");
-        ANCHOR_COST_PER_TICK = b.comment("FE the anchor must pay each tick to hold its world.")
-            .defineInRange("costPerTick", 1_000_000, 1, Integer.MAX_VALUE);
-        ANCHOR_BUFFER = b.comment("FE the anchor core can store. Keep it above costPerTick.")
-            .defineInRange("bufferFE", 2_000_000, 1, Integer.MAX_VALUE);
+        ANCHOR_COST_PER_TICK = b.comment("FE per tick the anchor needs to hold its world. Its buffer holds 20 times this and empties every second, so only a steady feed of this rate fills it; a full buffer at the end of a second holds the world for that second.")
+            .defineInRange("fePerTick", 100_000, 1, Integer.MAX_VALUE / ANCHOR_WINDOW_TICKS);
         BIND_RADIUS = b.comment("How far from the core, in blocks, it looks for a portal to bind to.")
             .defineInRange("bindRadius", 5, 1, 16);
         CHUNK_RADIUS = b.comment("Chunks force-loaded around a bound core (1 = 3x3). Generators feeding it must sit inside this area.")
             .defineInRange("chunkRadius", 1, 0, 4);
+        b.pop();
+
+        b.push("overdrive");
+        FUSION_FUEL_MULTIPLIER = b.comment("Share of Create: Overdrive's own fuel use that a Fusion Reactor burns (0.12 = 12%). Its power output doesn't change. Takes effect without a restart.")
+            .defineInRange("fusionFuelMultiplier", 0.12, 0.001, 10.0);
         b.pop();
 
         SPEC = b.build();
