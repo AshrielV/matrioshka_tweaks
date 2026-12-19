@@ -24,6 +24,11 @@ final class GasRelease {
         return adpotherLoaded() && AdpotherBridge.isGas(block);
     }
 
+    /** True for an Adpother gas that its own config allows in this dimension. */
+    static boolean allowedIn(ServerLevel level, Block block) {
+        return isGasBlock(block) && AdpotherBridge.allowedIn(level, block);
+    }
+
     private static boolean adpotherLoaded() {
         if (adpother == null) {
             adpother = ModList.get().isLoaded("adpother");
