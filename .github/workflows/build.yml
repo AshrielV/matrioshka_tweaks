@@ -31,8 +31,8 @@ jobs:
         run: |
           set -euo pipefail
           jar=$(ls build/libs/matrioshka_tweaks-*.jar | grep -v -- '-sources' | head -n1)
-          # The Sculk Horde, Create: Overdrive, Create and Randomium stand-in classes must not ship.
-          if unzip -l "$jar" | grep -qE 'com/github/sculkhorde/|de/wutzuket/|com/simibubi/|net/mehvahdjukaar/'; then
+          # The Sculk Horde, Create: Overdrive, Create, Randomium and Adpother stand-in classes must not ship.
+          if unzip -l "$jar" | grep -qE 'com/github/sculkhorde/|de/wutzuket/|com/simibubi/|net/mehvahdjukaar/|com/endertech/'; then
             echo "::error::Stub classes ended up in $jar"; exit 1
           fi
           size=$(stat -c %s "$jar")

@@ -23,7 +23,9 @@ import net.minecraftforge.registries.ForgeRegistries;
  * a fluid listed in pipeGas.fluids the open end instead takes only what it may release (at most
  * pipeGas.maxGasBlocksPerSecond gas blocks' worth a second, so a fast pump backs up like a pipe
  * into a nearly full tank) and turns every pipeGas.mbPerGasBlock mB into one block of the listed
- * gas. Leftover mB under one block stay with that open end for the next tick.
+ * gas (one Adpother gas unit, the light gas block a vacuum bag collects as one gas item), released
+ * where Adpother itself would release it. Leftover mB under one block stay with that open end for
+ * the next tick; they are not saved, so a pipe unloaded mid-block loses under 16 mB.
  */
 public final class PipeGas {
     private PipeGas() {}
@@ -51,12 +53,14 @@ public final class PipeGas {
         if (gas == null) {
             return -1;
         }
-        // The same checks Create makes before spilling: loaded, and room in front of the open end.
+        // The checks Create makes before spilling (loaded, room in front of the open end), and gas
+        // already in front doesn't block it.
         if (!server.isLoaded(outputPos)) {
             return 0;
         }
         BlockState front = server.getBlockState(outputPos);
-        if (!front.canBeReplaced() && !front.hasProperty(BlockStateProperties.WATERLOGGED) && !front.is(gas)) {
+        if (!front.canBeReplaced() && !front.hasProperty(BlockStateProperties.WATERLOGGED)
+            && !GasRelease.isGasBlock(front.getBlock()) && !front.is(gas)) {
             return 0;
         }
 
