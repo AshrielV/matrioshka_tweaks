@@ -58,6 +58,9 @@ public final class TweaksConfig {
     public static final ForgeConfigSpec.IntValue SPOUT_AIR_MB;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> SPOUT_AIR_ITEMS;
 
+    public static final ForgeConfigSpec.BooleanValue ATTRIBUTE_TRIM_ENABLED;
+    public static final ForgeConfigSpec.IntValue ATTRIBUTE_TRIM_THRESHOLD;
+
     /** Ticks in one payment window: the anchor's buffer holds this many ticks of FE and empties every window. */
     public static final int ANCHOR_WINDOW_TICKS = 20;
 
@@ -193,6 +196,13 @@ public final class TweaksConfig {
         SPOUT_AIR_ITEMS = b.comment("Items the spout fills this way. They must keep their air the way Create backtanks do (an Air tag).")
             .defineListAllowEmpty("items", List.of("create_jetpack:jetpack", "create_jetpack:netherite_jetpack"),
                 o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
+        b.pop();
+
+        b.push("attributeTrim");
+        ATTRIBUTE_TRIM_ENABLED = b.comment("When a mob loads, an attribute with more modifiers than the threshold keeps only one copy of each modifier with the same name, operation and amount, and the log names the mob, where it is and the most repeated modifier names.")
+            .define("enabled", true);
+        ATTRIBUTE_TRIM_THRESHOLD = b.comment("Modifiers one attribute may have before it is trimmed and logged. Lists at or under this are left alone.")
+            .defineInRange("threshold", 100, 1, 1_000_000);
         b.pop();
 
         SPEC = b.build();

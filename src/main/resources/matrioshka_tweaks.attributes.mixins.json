@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "matrioshka.tweaks.attributes.mixin",
+  "plugin": "matrioshka.tweaks.mixin.AttributeTrimMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "LivingEntityAttributeTrimMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
