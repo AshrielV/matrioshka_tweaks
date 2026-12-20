@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "matrioshka.tweaks.compat.enhancedai.mixin",
+  "plugin": "matrioshka.tweaks.mixin.EnhancedAiMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "AnimalScaredAttackMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
