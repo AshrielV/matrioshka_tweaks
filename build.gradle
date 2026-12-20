@@ -63,7 +63,7 @@ jar {
             'Specification-Title': 'matrioshka_tweaks',
             'Implementation-Title': 'matrioshka_tweaks',
             'Implementation-Version': project.version,
-            'MixinConfigs': 'matrioshka_tweaks.sculkhorde.mixins.json,matrioshka_tweaks.scguns.mixins.json,matrioshka_tweaks.overdrive.mixins.json,matrioshka_tweaks.create.mixins.json,matrioshka_tweaks.infinity.mixins.json,matrioshka_tweaks.supplementaries.mixins.json'
+            'MixinConfigs': 'matrioshka_tweaks.sculkhorde.mixins.json,matrioshka_tweaks.scguns.mixins.json,matrioshka_tweaks.overdrive.mixins.json,matrioshka_tweaks.create.mixins.json,matrioshka_tweaks.infinity.mixins.json,matrioshka_tweaks.supplementaries.mixins.json,matrioshka_tweaks.attributes.mixins.json'
         )
     }
     finalizedBy 'reobfJar'
